@@ -19,6 +19,9 @@ Kontrakty `core_skany`, których nie sprawdza żadna bramka danych:
   G. wysoka strona bez warstwy tekstu (19.19) idzie w pasach o proporcjach A4
      z zakładką; każdy pas dostaje koniec poprzedniego, pas nieodczytany nie
      kasuje odczytanych, a koszt w dialogu liczy każdy pas.
+  H. adnotacje tłumacza (19.22): prompt dostaje język UI, `[[NOTE: …]]` i znacznik
+     z opisem → kursywa w nawiasie z `lang` UI, opis przez niezaufany render,
+     liczony z zagnieżdżonymi, wycięty z tekstu do detekcji języka.
 
 Mock modelu, zero wywołań API.
 
@@ -92,7 +95,8 @@ def test_strona_ok_bez_plotu_ze_znacznikami(monkeypatch):
     assert w.markdown.startswith("**Imię:**") and "```" not in w.markdown
     assert w.znaczniki == {"ILLEGIBLE": 2, "EMPTY": 1}
     kw = wyslane[0]
-    assert kw["system"] == cs.SYSTEM_SKANY and kw["tekst_po"] == cs.INSTRUKCJA
+    assert kw["system"] == cs._system_z_jezykiem(cs.SYSTEM_SKANY)
+    assert kw["tekst_po"] == cs.INSTRUKCJA
     assert kw["tekst_przed"] == "<previous_page>\nkoniec strony 1\n</previous_page>"
     assert kw["model"] == cs.MODEL_SKANY and kw["pdf"] == b"PDF"
 
@@ -259,7 +263,8 @@ def test_strona_cyfrowa_dostaje_osobny_prompt(monkeypatch):
     wyslane = _model(monkeypatch, [("SLAJD", "end_turn"), ("SKAN", "end_turn")])
     monkeypatch.setattr(cs, "strona_cyfrowa", lambda pdf: pdf == b"PDF2")
     cs.odczytaj_strony(KLIENT, "x.pdf", AKAPITY, [2, 3])
-    assert [kw["system"] for kw in wyslane] == [cs.SYSTEM_CYFROWA, cs.SYSTEM_SKANY]
+    assert [kw["system"] for kw in wyslane] == [cs.SYSTEM_CYFROWA,
+                                                cs._system_z_jezykiem(cs.SYSTEM_SKANY)]
     # Wspólne reguły: zakaz zgadywania i znaczniki z `ZNACZNIKI` (klucze ui.yaml).
     assert "NEVER guess" in cs.SYSTEM_CYFROWA
     uzyte = set(cs._RE_ZNACZNIK.findall(cs.SYSTEM_CYFROWA))
@@ -365,7 +370,7 @@ def test_sentinele_w_tekscie_modelu_nie_udaja_znacznika():
     tekst = chr(0xE000) + "FOO" + chr(0xE001) + " [[ILLEGIBLE]]"
     body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, tekst)], "pl", "doc"))
     assert "skan_znacznik_foo" not in body
-    assert "FOO poliglota.skan_znacznik_illegible" in body
+    assert 'FOO <em lang="pl">poliglota.skan_znacznik_illegible</em>' in body
 
 
 def test_scal_znaczniki_po_renderze_nie_staja_sie_linkami():
@@ -373,8 +378,9 @@ def test_scal_znaczniki_po_renderze_nie_staja_sie_linkami():
                              "**Nr:** [[ILLEGIBLE]](http://x)\n\n[[SIGNATURE]] [[NIEZNANY]]")]
     body = _body(cs.scal([[]], wyniki, "pl", "doc"))
     assert "<a " not in body
-    assert "poliglota.skan_znacznik_illegible(http://x)" in body
-    assert "poliglota.skan_znacznik_signature [[NIEZNANY]]" in body
+    # Znacznik w języku UI (19.22: `<em lang>`, głos czytnika UI w akapicie obcym).
+    assert '<em lang="pl">poliglota.skan_znacznik_illegible</em>(http://x)' in body
+    assert '<em lang="pl">poliglota.skan_znacznik_signature</em> [[NIEZNANY]]' in body
     assert chr(0xE000) not in body and chr(0xE001) not in body
 
 
@@ -517,7 +523,73 @@ def test_podsumowanie_kazda_strona_w_jednej_grupie():
 
 
 def test_kazdy_znacznik_jest_w_prompcie():
-    assert all(f"[[{z}]]" in cs.SYSTEM_SKANY for z in cs.ZNACZNIKI)
+    # Od 19.22 część znaczników ma w prompcie opis po dwukropku: `[[STAMP: ...]]`.
+    assert all(f"[[{z}]]" in cs.SYSTEM_SKANY or f"[[{z}: ...]]" in cs.SYSTEM_SKANY
+               for z in cs.ZNACZNIKI)
+    assert f"[[{cs.ADNOTACJA}: ...]]" in cs.SYSTEM_SKANY
+
+
+# --------------------------------------------------------------------- H ---
+# Adnotacje tłumacza (19.22, Kodeks zawodowy tłumacza przysięgłego § 30–39).
+def test_prompt_dostaje_jezyk_ui_jako_jezyk_adnotacji(monkeypatch):
+    monkeypatch.setattr(cs, "aktualny_jezyk", lambda: "fi")
+    wyslane = _model(monkeypatch, [("x", "end_turn")])
+    cs.odczytaj_strone(KLIENT, b"PDF", 1)
+    system = wyslane[0]["system"]
+    assert cs.JEZYK_ADNOTACJI not in system and "ISO 639-1 code 'fi'" in system
+    # Prompt cyfrowy nie ma adnotacji — podstawienie go nie zmienia.
+    assert cs._system_z_jezykiem(cs.SYSTEM_CYFROWA) == cs.SYSTEM_CYFROWA
+
+
+def test_prompt_nie_przerabia_dokumentu_na_liste_pol():
+    """Regresja zarzutu prowadzącej (§ 39): stary prompt kazał „**Label:** value”."""
+    assert "**Label:**" not in cs.SYSTEM_SKANY
+    assert "do not transcribe text inside stamps" not in cs.SYSTEM_SKANY
+    assert "NEVER guess" in cs.SYSTEM_SKANY
+
+
+def test_scal_adnotacja_kursywa_w_nawiasie_z_jezykiem_ui(monkeypatch):
+    monkeypatch.setattr(cs, "aktualny_jezyk", lambda: "pl")
+    md = ("[[NOTE: blankiet z ramką]]\n"
+          "[[STAMP: okrągła, niebieska; w otoku: «ЗАГС [[ILLEGIBLE]] области»]]\n"
+          "[[SIGNATURE: nieczytelny]] Е.В. Голубева\n"
+          "[[EMBLEM:]] [[PHOTO]]")
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+    assert '<em lang="pl">[blankiet z ramką]</em>' in body
+    assert ('<em lang="pl">[okrągła, niebieska; w otoku: «ЗАГС <em lang="pl">'
+            'poliglota.skan_znacznik_illegible</em> области»]</em>') in body
+    assert '<em lang="pl">[nieczytelny]</em> Е.В. Голубева' in body
+    # Pusty opis = zwykły znacznik z `ui.yaml`.
+    assert ('<em lang="pl">poliglota.skan_znacznik_emblem</em> '
+            '<em lang="pl">poliglota.skan_znacznik_photo</em>') in body
+    assert "[[" not in body and "]]" not in body
+    for kod in (0xE000, 0xE001, 0xE002, 0xE003):
+        assert chr(kod) not in body
+
+
+def test_opis_adnotacji_jest_niezaufany():
+    md = "[[NOTE: <script>x</script> [link](javascript:alert(1))]]"
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+    assert "<script>" not in body and "<a " not in body
+    # Sentinel opisu podrzucony w tekście modelu nie otwiera adnotacji.
+    falszywy = chr(0xE002) + "udaje" + chr(0xE003)
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, falszywy)], "ru", "doc"))
+    assert "<em" not in body and "udaje" in body
+
+
+def test_znaczniki_z_opisem_sa_liczone_razem_z_zagniezdzonymi():
+    md = "[[STAMP: okrągła [[ILLEGIBLE]]]] [[SIGNATURE: nieczytelny]] [[NOTE: x]] [[EMPTY]]"
+    assert cs.policz_znaczniki(md) == {"STAMP": 1, "ILLEGIBLE": 1, "SIGNATURE": 1,
+                                       "EMPTY": 1}
+
+
+def test_tekst_tresci_bez_opisow_w_jezyku_ui():
+    """Polski opis pieczęci przy rosyjskim akcie nie może przestawić detekcji języka."""
+    md = ("[[NOTE: blankiet z ramką]]\nЧагова\n"
+          "[[STAMP: pieczęć okrągła; w otoku: «ЗАГС [[ILLEGIBLE]]»]]\nМ.П.")
+    tekst = cs.tekst_tresci([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)])
+    assert "blankiet" not in tekst and "pieczęć" not in tekst
+    assert "Чагова" in tekst and "М.П." in tekst and "[[" not in tekst
 
 
 # --------------------------------------------------------------------- G ---
