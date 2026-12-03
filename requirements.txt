@@ -80,7 +80,11 @@ wxpython<4.4  # hold: 19.18.0
 # i Anthropic.__init__ bez zmian na naszej powierzchni; żywe wywołania
 # (tekst, structured outputs, myślenie dev) OK. Sonda myślenia bywa pusta na
 # 2.9 i 2.12 jednakowo — model adaptacyjny czasem nie myśli; to nie SDK.
-anthropic<3  # hold: 19.21.0
+# 19.22 (środowisko): 2.12.0 → 2.16.0 — sygnatury Messages.create/stream/
+# count_tokens, Anthropic.__init__ i 10 łapanych klas wyjątków identyczne
+# przed i po; żywe wywołania (tekst, structured outputs, myślenie dev) OK,
+# plus blok `document` ścieżki skanów (`core_skany`) na prawdziwym skanie.
+anthropic<3  # hold: 19.22.0
 # Most do Studio: wołamy `client.studio.projects.create/delete`
 # i `client.user.subscription.get` — dokładnie tę powierzchnię ten SDK
 # przemianowuje między wydaniami. 2.52 → 2.67 (15 minorów) przeszło bez zmian
@@ -88,7 +92,9 @@ anthropic<3  # hold: 19.21.0
 # 19.18: 2.68.0 → 2.78.0 — `inspect.signature` na całej trójce z naszymi kwargami
 # przechodzi, `elevenlabs.core.ApiError` na miejscu, żywy odczyt subskrypcji OK.
 # Granica na linii majorowej (grupa B).
-elevenlabs<3  # hold: 19.20.0
+# 19.22 (środowisko): 2.79.0 → 2.81.0 — sygnatury całej trójki identyczne
+# przed i po, `ApiError` na miejscu, żywy odczyt głosów OK.
+elevenlabs<3  # hold: 19.22.0
 python-dotenv
 python-docx
 # Warstwa tekstu PDF w Poliglocie i Konwerterze (`core_pdf`, od 19.13). Wybrany
@@ -107,7 +113,9 @@ pypdfium2<5.16  # hold: 19.18.0
 # i `fontTools.agl.toUnicode` — granica na następnym majorze ponad
 # przetestowane (4.x trzyma tę powierzchnię od lat; 5.0 to decyzja).
 # 19.18 (środowisko): 4.68.0 — testy `test_core_pdf` (naprawa z fontu) zielone.
-fonttools<4.69  # hold: 19.18.0
+# 19.22 (środowisko): 4.68.0 → 4.69.1 (hold z 19.18 wygasł) — `test_core_pdf`
+# (71, w tym naprawa z fontu) i pełny zestaw zielone. Granica o minor wyżej.
+fonttools<4.70  # hold: 19.22.0
 # `jezyki_lingua.KANON` jest LUSTREM enuma `lingua.Language`, a `audyt_podstaw`
 # porównuje je 1:1. Nowy MINOR potrafi dodać język, więc granicą jest tu linia
 # minorowa, nie majorowa: upgrade jest zmianą kanonu, nie tylko biblioteki.
@@ -142,6 +150,7 @@ pytest<9.3  # hold: 19.18.0
 # runtime tego nie importuje). Wjeżdżało dotąd tranzytywnie (pyinstaller,
 # setuptools); deklarujemy je, bo NARZĘDZIE Z REPO go używa, a bramka bez
 # `packaging` degraduje się do „nie porównano".
+# 19.22 (środowisko): 26.3 → 26.4 (grupa C) — pełny zestaw zielony.
 packaging
 # markdown — render szablonów docs (Markdown → HTML) w generuj_dokumentacje.py
 # (dev/build-time; runtime .exe go nie importuje, więc nie trafia do bundla).
@@ -149,7 +158,9 @@ packaging
 # regeneracja + przegląd diffu w commicie środowiska, nie przy okazji patcha.
 # 19.18 (środowisko): 3.10.3 → 3.11.3 — regeneracja `docs/` bez jednego bajtu
 # różnicy, `--waliduj` zielone.
-markdown<3.12  # hold: 19.18.0
+# 19.22 (środowisko): 3.11.3 → 3.11.4 — regeneracja `docs/` bez diffu,
+# `--waliduj` zielone.
+markdown<3.12  # hold: 19.22.0
 # openai — dwaj konsumenci, obaj żywi:
 #   1. RUNTIME aplikacji, od v18.4: wybór dostawcy AI. Przy
 #      `LLM_PROVIDER=openai_compat` (README, manual KROK 2B) `core_llm.zbuduj_klienta`
@@ -187,4 +198,7 @@ markdown<3.12  # hold: 19.18.0
 # 19.21 (środowisko): 3.52.0 → 3.57.0 (ta sama, którą ATA ma od 2.1.0;
 # Sami w Actions instaluje `<4` bez przypięcia) — sygnatury bez zmian,
 # żywe wywołania OpenRoutera (tekst, json_schema, reasoning) OK.
-openai<4  # hold: 19.21.0
+# 19.22 (środowisko): 3.57.0 → 3.63.0 — OpenAI.__init__, chat.completions.create
+# i 10 klas wyjątków identyczne przed i po; żywe wywołania OpenRoutera
+# (tekst, json_schema) OK.
+openai<4  # hold: 19.22.0
