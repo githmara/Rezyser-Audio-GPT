@@ -267,13 +267,35 @@ _RE_ESCAPE_MODELU = re.compile(r"\\([<&])")
 #: albo adnotacja `[[NOTE: …]]`. Opis jest w języku UI i trafia do wyniku jak
 #: adnotacja tłumacza z Kodeksu (§ 30): kursywą, w nawiasie kwadratowym.
 #: Wewnętrzne `[[ILLEGIBLE]]` (nieczytelny fragment napisu pieczęci) zamienia
-#: się wcześniej na sentinel, więc pierwsze `]]` po opisie zamyka znacznik.
+#: się wcześniej na sentinel, więc `]]` po opisie zamyka znacznik.
+#: Audyt 19.22 (F1–F7, każde z dowodem wykonaniem):
+#: * opis NIE przechodzi przez render Markdowna — przed renderem stoi w tekście
+#:   jako placeholder z numerem, po renderze wraca zescapowany. Inaczej `|`
+#:   w opisie dzielił komórkę tabeli (połowa opisu ginęła, w HTML zostawały
+#:   znaki prywatne Unicode), a `*`/`` ` `` przez granicę opisu dawały źle
+#:   zagnieżdżony HTML i tekst dokumentu w `lang` UI;
+#: * opis może mieć kilka linii (otok i środek pieczęci osobno), ale nie pustą
+#:   linię; zamyka go OSTATNIE `]]` z `]]]` (opis kończący się na `]`);
+#: * opis przyjmują tylko `OPISOWE`; przy ILLEGIBLE/EMPTY/PHOTO/NO_TEXT jest
+#:   odrzucany (opis zdjęcia = wygląd osoby, czego prompt zakazuje; NO_TEXT
+#:   z opisem psuł `_zloz_pasy`), a etykieta z `ui.yaml` zostaje przy opisie:
+#:   „[podpis: nieczytelny]”, nie samo „[nieczytelny]” mylone z ILLEGIBLE.
 ADNOTACJA = "NOTE"
-_RE_OPIS = re.compile(r"\[\[(" + "|".join((ADNOTACJA,) + ZNACZNIKI) + r"):[ \t]*([^\n]*?)\]\]")
+OPISOWE = (ADNOTACJA, "STAMP", "SIGNATURE", "EMBLEM")
+_BEZ_OPISU = tuple(z for z in ZNACZNIKI if z not in OPISOWE)
+_TRESC_OPISU = r"((?:[^\]\n]|\](?!\])|\](?=\]\](?!\]))|\n(?![ \t]*\n))*?)"
+_RE_OPIS = re.compile(r"\[\[(" + "|".join(OPISOWE) + r"):[ \t]*" + _TRESC_OPISU
+                      + r"\]\](?!\])")
+#: Znacznik z opisem urwany na końcu odpowiedzi (STATUS_UCIETA).
+_RE_OPIS_URWANY = re.compile(r"\[\[(" + "|".join(OPISOWE) + r"):[ \t]*([^\]]*)\Z")
+#: Opis przy znaczniku, który go nie przyjmuje — zostaje sam znacznik.
+_RE_ZBEDNY_OPIS = re.compile(r"\[\[(" + "|".join(_BEZ_OPISU) + r"):[^\]]*\]\]")
+#: Nieznany token z opisem (`[[SEAL: …]]`) — tylko do wycięcia z detekcji języka.
+_RE_OBCY_OPIS = re.compile(r"\[\[[A-Z_]+:[^\]]*\]\]")
 #: Token na początku znacznika, z opisem albo bez — do liczenia.
 _RE_TOKEN = re.compile(r"\[\[([A-Z_]+)(?=\]\]|:)")
 _OPIS_OTW, _OPIS_ZAM = chr(0xE002), chr(0xE003)
-_RE_SENTINEL_OPISU = re.compile(_OPIS_OTW + "(.*?)" + _OPIS_ZAM)
+_RE_SENTINEL_OPISU = re.compile(_OPIS_OTW + "([0-9]+)" + _OPIS_ZAM)
 
 
 @dataclass
@@ -441,9 +463,13 @@ def bez_znacznikow(markdown: str) -> str:
     """Sama treść: bez znaczników i bez opisów w języku UI (detekcja języka).
 
     Opis pieczęci po polsku przy rosyjskim akcie przestawiałby wykryty język
-    tak samo jak akapit pochodzenia (audyt 19.14), więc znika w całości.
+    tak samo jak akapit pochodzenia (audyt 19.14), więc znika w całości —
+    także wieloliniowy, urwany na końcu strony i przy nieznanym tokenie.
     """
-    return _RE_OPIS.sub(" ", _RE_ZNACZNIK.sub(" ", markdown))
+    tekst = _RE_ZNACZNIK.sub(" ", markdown)
+    for wzor in (_RE_OPIS, _RE_OPIS_URWANY, _RE_OBCY_OPIS):
+        tekst = wzor.sub(" ", tekst)
+    return tekst
 
 
 def policz_znaczniki(markdown: str) -> dict[str, int]:
@@ -587,8 +613,12 @@ def _zloz_pasy(numer: int, wyniki: list[WynikStrony], reszta_powod: str = "") ->
     udane = [w for w in wyniki if w.status in (STATUS_OK, STATUS_UCIETA)]
     if not udane and not reszta_powod:
         return wyniki[0]
-    z_trescia = [w for w in udane if w.markdown.strip() != _NO_TEXT]
-    pomin = {id(w) for w in udane if w.markdown.strip() == _NO_TEXT} if z_trescia else set()
+    # Pas „[[NO_TEXT: …]]” (opis wbrew promptowi) też jest pusty (audyt 19.22, F5).
+    puste = {id(w) for w in udane
+             if _RE_ZBEDNY_OPIS.sub(lambda m: f"[[{m.group(1)}]]",
+                                    w.markdown.strip()) == _NO_TEXT}
+    z_trescia = [w for w in udane if id(w) not in puste]
+    pomin = puste if z_trescia else set()
     czesci = [w.markdown if w.status in (STATUS_OK, STATUS_UCIETA) else w.powod
               for w in wyniki if id(w) not in pomin]
     if reszta_powod:
@@ -1037,29 +1067,54 @@ def _fragment_strony(markdown: str) -> str:
 
     Znacznik z opisem i `[[NOTE: …]]` (19.22) → `<em lang="UI">[opis]</em>`:
     adnotacja tłumacza z Kodeksu (§ 30), a `lang` przełącza głos czytnika
-    na język UI w akapicie dokumentu obcojęzycznego. Opis przechodzi przez
-    ten sam niezaufany render co reszta strony. Znacznik bez opisu
-    („[puste pole]” z `ui.yaml`) dostaje to samo `<em lang>` — wcześniej
-    w akapicie rosyjskim czytał go rosyjski głos.
+    na język UI w akapicie dokumentu obcojęzycznego. Opis NIE przechodzi
+    przez render Markdowna (audyt 19.22, F1/F2): przed renderem stoi jako
+    placeholder z numerem, po renderze wraca zescapowany, linie złączone „; ”.
+    Znacznik z opisem zachowuje etykietę z `ui.yaml` („[podpis: nieczytelny]”).
+    Znacznik bez opisu („[puste pole]”) dostaje to samo `<em lang>` —
+    wcześniej w akapicie rosyjskim czytał go rosyjski głos.
     """
+    jezyk = html.escape(aktualny_jezyk())
+
+    def znacznik(token: str) -> str:
+        return (f'<em lang="{jezyk}">' + html.escape(
+            t(f"poliglota.skan_znacznik_{token.lower()}"), quote=False) + "</em>")
+
     bezpieczny = _RE_ESCAPE_MODELU.sub(r"\1", markdown)
     for znak in (_OTW, _ZAM, _OPIS_OTW, _OPIS_ZAM):
         bezpieczny = bezpieczny.replace(znak, "")
+    bezpieczny = _RE_ZBEDNY_OPIS.sub(lambda m: f"[[{m.group(1)}]]", bezpieczny)
     bezpieczny = _RE_ZNACZNIK.sub(
-        lambda m: _OTW + m.group(1) + _ZAM if m.group(1) in ZNACZNIKI else m.group(0),
+        lambda m: _OTW + m.group(1) + _ZAM if m.group(1) in ZNACZNIKI else
+        ("" if m.group(1) == ADNOTACJA else m.group(0)),
         bezpieczny)
-    bezpieczny = _RE_OPIS.sub(
-        lambda m: (_OPIS_OTW + m.group(2).strip() + _OPIS_ZAM if m.group(2).strip()
-                   else _OTW + m.group(1) + _ZAM if m.group(1) in ZNACZNIKI else ""),
-        bezpieczny)
+    opisy: list[tuple[str, str]] = []
+
+    def wyjmij(m: re.Match) -> str:
+        token = m.group(1)
+        opis = "; ".join(linia.strip() for linia in m.group(2).splitlines() if linia.strip())
+        if not opis:
+            return "" if token == ADNOTACJA else _OTW + token + _ZAM
+        opisy.append((token, opis))
+        return _OPIS_OTW + str(len(opisy) - 1) + _OPIS_ZAM
+
+    bezpieczny = _RE_OPIS.sub(wyjmij, bezpieczny)
+    bezpieczny = _RE_OPIS_URWANY.sub(wyjmij, bezpieczny)
     fragment = core_markdown.renderuj_fragment(bezpieczny, niezaufany=True)
-    jezyk = html.escape(aktualny_jezyk())
-    fragment = _RE_SENTINEL.sub(
-        lambda m: f'<em lang="{jezyk}">' + html.escape(
-            t(f"poliglota.skan_znacznik_{m.group(1).lower()}"), quote=False) + "</em>",
-        fragment)
-    return _RE_SENTINEL_OPISU.sub(
-        lambda m: f'<em lang="{jezyk}">[{m.group(1)}]</em>', fragment)
+    fragment = _RE_SENTINEL.sub(lambda m: znacznik(m.group(1)), fragment)
+
+    def wstaw(m: re.Match) -> str:
+        token, opis = opisy[int(m.group(1))]
+        tresc = _RE_SENTINEL.sub(lambda z: znacznik(z.group(1)),
+                                 html.escape(opis, quote=False))
+        if token != ADNOTACJA:
+            etykieta = t(f"poliglota.skan_znacznik_{token.lower()}").strip()
+            if etykieta.startswith("[") and etykieta.endswith("]"):
+                etykieta = etykieta[1:-1]
+            tresc = html.escape(etykieta, quote=False) + ": " + tresc
+        return f'<em lang="{jezyk}">[{tresc}]</em>'
+
+    return _RE_SENTINEL_OPISU.sub(wstaw, fragment)
 
 
 def scal(akapity_stron: list[list[str]], wyniki: list[WynikStrony],

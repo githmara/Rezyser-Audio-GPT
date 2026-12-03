@@ -556,9 +556,13 @@ def test_scal_adnotacja_kursywa_w_nawiasie_z_jezykiem_ui(monkeypatch):
           "[[EMBLEM:]] [[PHOTO]]")
     body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
     assert '<em lang="pl">[blankiet z ramką]</em>' in body
-    assert ('<em lang="pl">[okrągła, niebieska; w otoku: «ЗАГС <em lang="pl">'
-            'poliglota.skan_znacznik_illegible</em> области»]</em>') in body
-    assert '<em lang="pl">[nieczytelny]</em> Е.В. Голубева' in body
+    # Etykieta z `ui.yaml` zostaje przy opisie (audyt F4): `t` w testach zwraca
+    # sam klucz, w paczce będzie „[pieczęć: okrągła…]”.
+    assert ('<em lang="pl">[poliglota.skan_znacznik_stamp: okrągła, niebieska; '
+            'w otoku: «ЗАГС <em lang="pl">poliglota.skan_znacznik_illegible</em> '
+            'области»]</em>') in body
+    assert ('<em lang="pl">[poliglota.skan_znacznik_signature: nieczytelny]</em> '
+            'Е.В. Голубева') in body
     # Pusty opis = zwykły znacznik z `ui.yaml`.
     assert ('<em lang="pl">poliglota.skan_znacznik_emblem</em> '
             '<em lang="pl">poliglota.skan_znacznik_photo</em>') in body
@@ -575,6 +579,73 @@ def test_opis_adnotacji_jest_niezaufany():
     falszywy = chr(0xE002) + "udaje" + chr(0xE003)
     body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, falszywy)], "ru", "doc"))
     assert "<em" not in body and "udaje" in body
+
+
+def _bez_pua(body):
+    return not any(0xE000 <= ord(z) <= 0xE003 for z in body)
+
+
+def test_audyt_f1_kreska_w_opisie_nie_dzieli_komorki_tabeli():
+    md = "| A | B |\n|---|---|\n| x | [[STAMP: otok «X» | srodek «Y»]] |"
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+    assert "otok «X» | srodek «Y»]</em></td>" in body and _bez_pua(body)
+    md = "| [[NOTE: a | b]] | y |\n|---|---|\n| 1 | 2 |"
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+    assert '[a | b]</em>' in body and "y" in body and _bez_pua(body)
+
+
+def test_audyt_f2_emfaza_przez_granice_opisu_nie_psuje_zagniezdzenia():
+    for md in ("*a [[NOTE: b* c]] d", "[[NOTE: a `b]] c` d",
+               "[[NOTE: a *b]] x [[NOTE: c* d]]"):
+        body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+        assert _bez_pua(body)
+        # Każda adnotacja jest zamkniętym `<em lang>` z całym opisem w środku.
+        for opis in ("b* c", "a `b", "a *b", "c* d"):
+            if opis in md:
+                assert f'<em lang="pl">[{opis}]</em>' in body, (md, body)
+
+
+def test_audyt_f3_opis_wieloliniowy_i_urwany():
+    md = "[[STAMP: okrągła\notok: «ЗАГС»\nśrodek: «ГЕРБ»]]\nДата"
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+    assert "okrągła; otok: «ЗАГС»; środek: «ГЕРБ»]</em>" in body and "[[" not in body
+    tekst = cs.tekst_tresci([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)])
+    assert "okrągła" not in tekst and "Дата" in tekst
+    urwany = "Текст\n[[STAMP: pieczęć okrągła, ucięta"
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_UCIETA, urwany)], "ru", "doc"))
+    assert "pieczęć okrągła, ucięta]</em>" in body and "[[" not in body
+    assert "pieczęć" not in cs.bez_znacznikow(urwany)
+
+
+def test_audyt_f4_opis_tylko_przy_znacznikach_opisowych():
+    md = "[[ILLEGIBLE: dwa słowa]] [[PHOTO: mężczyzna]] [[EMPTY: nic]]"
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+    assert "mężczyzna" not in body and "dwa słowa" not in body and "nic" not in body
+    for z in ("illegible", "photo", "empty"):
+        assert f'<em lang="pl">poliglota.skan_znacznik_{z}</em>' in body
+
+
+def test_audyt_f5_pas_no_text_z_opisem_jest_pusty():
+    pasy = [cs.WynikStrony(1, cs.STATUS_OK, "Treść góry"),
+            cs.WynikStrony(1, cs.STATUS_OK, "[[NO_TEXT: pusty dół]]", znaczniki={"NO_TEXT": 1})]
+    w = cs._zloz_pasy(1, pasy)
+    assert w.markdown == "Treść góry" and w.znaczniki == {}
+    # Pas z samym opisanym ILLEGIBLE NIE jest pusty.
+    pasy = [cs.WynikStrony(1, cs.STATUS_OK, "Góra"),
+            cs.WynikStrony(1, cs.STATUS_OK, "[[ILLEGIBLE: x]]", znaczniki={"ILLEGIBLE": 1})]
+    assert "ILLEGIBLE" in cs._zloz_pasy(1, pasy).markdown
+
+
+def test_audyt_f6_opis_konczacy_sie_nawiasem():
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, "[[NOTE: wariant [a]]] dalej")],
+                         "ru", "doc"))
+    assert '<em lang="pl">[wariant [a]]</em> dalej' in body
+
+
+def test_audyt_f7_formy_spoza_kontraktu():
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, "a [[NOTE]] b")], "ru", "doc"))
+    assert "[[NOTE]]" not in body and "a  b" in body
+    assert "okragla" not in cs.bez_znacznikow("[[SEAL: okragla]] dalej")
 
 
 def test_znaczniki_z_opisem_sa_liczone_razem_z_zagniezdzonymi():
