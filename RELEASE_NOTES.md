@@ -4,6 +4,52 @@ Release entries in reverse-chronological order. The section of a version is copi
 
 ---
 
+## 19.22.0 — minor release
+
+### What's new
+
+**Scans of official documents read the way a sworn translator needs them.**
+The reading of scanned pages through the AI model now follows the
+professional code of Polish sworn translators. Until now a certificate or
+a civil-status record came out as a list of "label: value" pairs, and the
+text of stamps was left out. Now:
+- prose (a book, an article, a leaflet) is joined into paragraphs exactly as
+  before, with no notes;
+- an official document (a record, a certificate, a form, a diploma) is
+  copied line by line, with each printed field label next to its entry, as
+  they stand on the page; an empty fill-in line is marked as empty;
+- a coat of arms, a stamp and a signature get a short description in the
+  interface language: for a stamp its kind, shape, colour and transcribed
+  text, for a coat of arms only the name of the state;
+- the document also gets notes on what the text alone does not show: the
+  kind of blank, corrections and overwritten characters, an entry in a
+  different hand or ink, an option selected by underlining;
+- descriptions and notes stand in italics, in square brackets, like the
+  annotations in a certified translation, and are marked with the
+  interface language, so a screen reader switches to that voice inside a
+  foreign document. The plain markers, such as the one for an illegible
+  place, are marked the same way; before, a Russian voice read them inside
+  a Russian page.
+
+Tested on scans of Russian birth and marriage certificates, an archival
+handwritten record from 1888 and a leaflet: the layout of both certificates
+matched the reference translation, overwritten digits were noticed, and the
+prose came out unchanged. Handwritten records stay the weakest case: names
+read from old handwriting can differ between readings, so check them.
+
+**Environment.** anthropic 2.16.0, openai 3.63.0 and elevenlabs 2.81.0,
+checked with the called signatures and live calls through Anthropic,
+OpenRouter and ElevenLabs; markdown 3.11.4 (documentation regenerated
+without a difference), fonttools 4.69.1 and packaging 26.4.
+
+### Planned or deferred
+
+- The image converter does not read images with the AI model yet.
+- Processing of languages inside paragraphs still runs on the interface
+  thread; moving it to a background worker is planned.
+
+---
+
 ## 19.21.0 — minor release
 
 ### What's new
