@@ -1684,3 +1684,15 @@ bot:
     brak_emaila: I couldn't find an email address in the issue — please add one.
     pauza: A Tiflotecnia Voices patch update is currently in progress. I'm leaving this issue open and will return with an updated link once I'm done — no action needed on your end.
   sami_comment: "Ciao! 🌞 Sami from the South has spotted your report and zoomed off with a technical prompt to the Centre. The app's designer will look into it shortly — and once the fix lands in the latest release, one of my Northern colleagues will drop by here: Lumi, Vieno or Katla. A presto!\n— Sami"
+
+# -----------------------------------------------------------------------------
+# WX_NAPISY - napisy rysowane przez sam wxWidgets (okno postepu: przycisk
+# przerwania, etykiety czasu); msgid wx -> klucz w wx_napisy.NAPISY_WX
+# -----------------------------------------------------------------------------
+wx_napisy:
+  anuluj: "Cancel"
+  zamknij: "Close"
+  pomin: "Skip"
+  uplynelo: "Elapsed time:"
+  szacowany_czas: "Estimated time:"
+  pozostalo: "Remaining time:"

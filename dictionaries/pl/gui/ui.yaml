@@ -2160,3 +2160,15 @@ bot:
   sami_comment: |-
     Ciao! 🌞 Sami z Południa zauważyła Twoje zgłoszenie i już pomknęła z technicznym promptem do Centrum. Za chwilkę projektant aplikacji się tym zajmie — a kiedy poprawka wjedzie do najnowszego wydania, odezwie się tutaj jedna z moich koleżanek z Północy: Lumi, Vieno albo Katla. A presto!
     — Sami
+
+# -----------------------------------------------------------------------------
+# WX_NAPISY - napisy rysowane przez sam wxWidgets (okno postepu: przycisk
+# przerwania, etykiety czasu); msgid wx -> klucz w wx_napisy.NAPISY_WX
+# -----------------------------------------------------------------------------
+wx_napisy:
+  anuluj: "Anuluj"
+  zamknij: "Zamknij"
+  pomin: "Pomiń"
+  uplynelo: "Upłynęło:"
+  szacowany_czas: "Szacowany czas:"
+  pozostalo: "Pozostało:"

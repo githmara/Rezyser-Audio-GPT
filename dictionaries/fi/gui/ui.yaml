@@ -1616,3 +1616,15 @@ diag:
     ksztalt: "Tiedosto voidaan lukea, mutta siitä puuttuu sääntö: kenttien ”nimi: arvo”\n-joukon sijaan siinä on pelkkää tekstiä, luettelo tai ei mitään\n(tiedoissa näkyy, mitä moottori havaitsi). Yleisin syy on liian monen\nrivin poistaminen tai koko sisällön sisentäminen yhden ajatusviivan alle.\nTiedosto ohitettiin kokonaan."
     szkic: "Tiedosto on keskeneräinen mallipohja Sääntöjen hallinnan ohjatusta toiminnosta –\nsiihen on jäänyt „<FILL …>\"-merkintöjä kohtiin, jotka AI-agentin tai\nlingvistin piti täydentää (yksityiskohdissa kerrotaan niiden määrä ja ensimmäisen\nsijainti). Sääntö TOIMII, joten se näkyy sovelluksen listoissa, mutta se tekee\njotain muuta kuin tarkoitit: aksenttimallissa on vain kaksi esimerkkikorvausta,\nja kuvaus, jonka kuka tahansa tämän tiedoston saava lukee, on englanninkielinen\nohje mallille. Viimeistele tiedosto – ohjatun toiminnon prompti tekee sen\npuolestasi – tai poista se."
     wartosc: "Kentässä, joka on mainittu tiedoissa, on arvo, jota moottori ei osaa käyttää,\nja siitä riippuu, mitä se tekee tekstillesi. Tiedosto ohitettiin,\nettei tila tai työkalu toimisi toisin kuin tarkoitit.\nYleisin syy on kirjoitusvirhe: tiedoissa on annettu arvo,\njonka vierellä on joukko tai alue, jota moottori odottaa."
+
+# -----------------------------------------------------------------------------
+# WX_NAPISY - napisy rysowane przez sam wxWidgets (okno postepu: przycisk
+# przerwania, etykiety czasu); msgid wx -> klucz w wx_napisy.NAPISY_WX
+# -----------------------------------------------------------------------------
+wx_napisy:
+  anuluj: "Peruuta"
+  zamknij: "Sulje"
+  pomin: "Ohita"
+  uplynelo: "Kulunut aika:"
+  szacowany_czas: "Arvioitu aika:"
+  pozostalo: "Jäljellä oleva aika:"

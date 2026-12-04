@@ -1618,3 +1618,15 @@ diag:
     ksztalt: "Il file è leggibile, ma non contiene alcuna regola: invece di un insieme\ndi campi «nome: valore» c'è testo semplice, un elenco o niente (nei\ndettagli è riportato ciò che il motore ha effettivamente visto). La causa\npiù comune è la cancellazione di troppe righe oppure l'aver messo tutto il\ncontenuto sotto un unico trattino. Il file è stato ignorato per intero."
     szkic: "Il file è un modello incompleto proveniente dalla procedura guidata del Gestore Regole –\nvi sono rimasti marcatori \"<FILL …>\" nei punti che avrebbe dovuto completare l'agente AI oppure\nun linguista (nei dettagli è indicato il loro numero e l'inizio del primo). La regola\nFUNZIONA, quindi è visibile negli elenchi dell'applicazione, ma fa qualcosa di diverso da\nquanto intendi: il modello dell'accento contiene solo due sostituzioni di esempio, e la descrizione,\nche verrà letta da chiunque riceva questo file, è un'istruzione in inglese\nper il modello. Completa il file – il prompt della procedura guidata lo fa al posto tuo – oppure\neliminalo."
     wartosc: "Il campo indicato nei dettagli ha un valore che il motore non è in grado di utilizzare,\ned è da esso che dipende cosa farà con il tuo testo. Il file è stato ignorato,\naffinché la modalità o lo strumento non funzionassero in un modo diverso da quello previsto.\nLa causa più comune è un errore di digitazione: nei dettagli è indicato un valore,\ne accanto ad esso l'insieme o l'intervallo previsto dal motore."
+
+# -----------------------------------------------------------------------------
+# WX_NAPISY - napisy rysowane przez sam wxWidgets (okno postepu: przycisk
+# przerwania, etykiety czasu); msgid wx -> klucz w wx_napisy.NAPISY_WX
+# -----------------------------------------------------------------------------
+wx_napisy:
+  anuluj: "Annulla"
+  zamknij: "Chiudi"
+  pomin: "Salta"
+  uplynelo: "Tempo trascorso:"
+  szacowany_czas: "Tempo stimato:"
+  pozostalo: "Tempo rimanente:"

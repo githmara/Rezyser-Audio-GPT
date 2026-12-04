@@ -26,6 +26,7 @@ import core_poliglota
 import core_updater
 import gui_diagnostyka
 import i18n
+import wx_napisy
 from gui_konwerter import KonwerterPanel
 from gui_manager_regul import ManagerRegulPanel
 from gui_opowiesci import OpowiesciPanel
@@ -1599,6 +1600,9 @@ def main() -> None:
     app = wx.App(False)
     kod_jezyka = _wybierz_jezyk_startowy()
     i18n.ustaw_jezyk(kod_jezyka)
+    # 19.23: przyciski i etykiety, które rysuje sam wx (okno postępu:
+    # „Cancel”, „Elapsed time:”), w języku interfejsu — patrz `wx_napisy`.
+    wx_napisy.zainstaluj(kod_jezyka)
     # v19.4: NAJPIERW brak napisów, potem zepsute napisy. Kolejność nie jest
     # kosmetyką — oba alarmy są modalne, a przy zniknięciu `dictionaries/`
     # prawdziwy jest tylko pierwszy: `awarie_ui()` milczy (brak pliku celowo
