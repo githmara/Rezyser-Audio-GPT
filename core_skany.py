@@ -95,14 +95,17 @@ SYSTEM_SKANY = (
     "paragraph and rejoin words hyphenated at a line end. Any other page (a "
     "certificate, civil-status record, form, diploma, official letter, identity "
     "document): keep the page's own layout - one output line per line on the page, "
-    "never merge lines. Do not turn running text into a table or a list of fields, "
+    "never merge lines, except that a small field label joins its entry's line as "
+    "described below. Do not turn running text into a table or a list of fields, "
     "and do not turn a table into running text. A small label printed under or "
     "above a fill-in line names what the line holds: write it in round brackets "
     "at the start of its entry's line, then a colon and the entry, e.g. "
     "'(surname): Smith', '(date of birth): 30 January 1967'. Never give such a "
     "label a line of its own and never put it after its entry, even when the page "
     "prints it below - this holds for dates and places as well. A fill-in line with "
-    "nothing written on it is '(label): [[EMPTY]]'. A ruled table stays a Markdown "
+    "nothing written on it is '(label): [[EMPTY]]', or just [[EMPTY]] when it has no "
+    "label. A label the page already prints in brackets keeps its single pair of "
+    "brackets. A ruled table stays a Markdown "
     "table.\n"
     "4. Annotations are written as [[NOTE: ...]], concise, in the language with "
     "ISO 639-1 code '" + JEZYK_ADNOTACJI + "'. Prose gets no notes at all. On other "
@@ -1123,7 +1126,9 @@ def _fragment_strony(markdown: str) -> str:
             # 19.22.1: opis zaczynający się od tej samej nazwy co etykieta
             # („pieczęć okrągła…”, „godło państwowe…”) idzie bez etykiety —
             # produkcja dawała „[pieczęć: pieczęć okrągła…]”.
-            if not opis.casefold().startswith(etykieta.casefold()):
+            # Całe słowo, nie przedrostek: „godłowy orzeł” zostaje z etykietą.
+            if etykieta and not re.match(re.escape(etykieta.casefold()) + r"(?!\w)",
+                                            opis.casefold()):
                 tresc = html.escape(etykieta, quote=False) + ": " + tresc
         return f'<em lang="{jezyk}">[{tresc}]</em>'
 

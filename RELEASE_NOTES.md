@@ -4,6 +4,36 @@ Release entries in reverse-chronological order. The section of a version is copi
 
 ---
 
+## 19.22.1 — patch release
+
+### What's new
+
+**Field labels of official documents now stand before their entries.**
+On a real Russian marriage certificate 19.22.0 copied the page in its
+printed order, so every value stood above the name of its field. The small
+printed label of a fill-in line now goes in brackets at the start of its
+entry's line, the way model certified translations write it, for example
+"(фамилия): Шубина", including dates and places. A name printed next to a
+signature stays part of the page text instead of going into the signature's
+description.
+
+**Cleaner descriptions.** A description that already begins with the
+marker's own word no longer repeats it ("[stamp: stamp, round…]" is now
+"[stamp, round…]" in the interface language), and an illegible part inside
+a stamp's text is no longer nested in a second italic element.
+
+**Window title without markup.** When a document was processed again, the
+language split could put an HTML language tag into the document title, and
+the browser showed it literally in the window title. The title is now kept
+in one language.
+
+### Planned or deferred
+
+- A label printed under an entry that spans two lines is still sometimes
+  placed after it.
+
+---
+
 ## 19.22.0 — minor release
 
 ### What's new

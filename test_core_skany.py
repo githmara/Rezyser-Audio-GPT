@@ -585,6 +585,11 @@ def test_opis_zaczety_od_etykiety_nie_dubluje_jej(monkeypatch):
     assert '<em lang="pl">[Pieczęć okrągła; w otoku: «ЗАГС»]</em>' in body
     assert '<em lang="pl">[godło państwowe Federacji Rosyjskiej]</em>' in body
     assert '<em lang="pl">[podpis: nieczytelny]</em>' in body
+    # Audyt 19.22.1 F2: całe słowo, nie przedrostek.
+    md = "[[EMBLEM: godłowy orzeł]]\n[[SIGNATURE: podpisany odręcznie]]"
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+    assert '<em lang="pl">[godło: godłowy orzeł]</em>' in body
+    assert '<em lang="pl">[podpis: podpisany odręcznie]</em>' in body
 
 
 def test_prompt_podpis_rubryki_przed_wpisem():

@@ -1853,7 +1853,10 @@ def _segmentuj_z_ochrona_tagow(
             # 19.22.1: `<title>` to tekst bez znaczników — podział na kawałki
             # językowe wstawiał tam `<span lang>`, który przeglądarka pokazuje
             # dosłownie w tytule okna („Свид. о закл. брака_<span lang="pl">…”).
-            if re.match(r"<title[\s>]", czesc, re.IGNORECASE):
+            # Tylko domknięty tytuł: dosłowne „<title>” w zwykłym tekście
+            # (.txt, .md) bez `</title>` wyłączałoby podział do końca pliku.
+            if re.match(r"<title[\s>]", czesc, re.IGNORECASE) and any(
+                    c.lower().startswith("</title") for c in czesci[i + 2::2]):
                 w_tytule = True
             elif czesc.lower().startswith("</title"):
                 w_tytule = False

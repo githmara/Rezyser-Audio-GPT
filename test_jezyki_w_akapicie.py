@@ -132,6 +132,14 @@ def test_tytul_html_bez_spanow():
     assert '<span lang="pl">ochrona prawna</span>' in wynik    # tresc dalej dzielona
 
 
+def test_niedomkniety_title_w_tekscie_nie_wylacza_podzialu():
+    # Audyt 19.22.1 F1: doslowne "<title>" w .txt/.md bez </title>.
+    tekst = ("Uzyj znacznika <title> w naglowku.\n\n"
+             "определение ochrona prawna существенно шире российского понимания")
+    wynik = cp.przetworz(tekst, "Rezyser", "pl", "oczyszczenie", {})
+    assert '<span lang="pl">ochrona prawna</span>' in wynik
+
+
 def test_kawalki_spanow_linia_w_calosci_w_spanie():
     assert cp._kawalki_spanow('  <span lang="pl">sąd</span> ') == [("pl", "  sąd ")]
     assert cp._kawalki_spanow("bez znacznikow") is None
