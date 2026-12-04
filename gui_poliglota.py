@@ -1448,6 +1448,12 @@ class PoliglotaPanel(wx.Panel):
                      tekst_detekcji)
 
     def _skany_sprawdz_anulowanie(self, _event: wx.TimerEvent) -> None:
+        # REENTRANCJA (zmierzone 19.23, dług §1.6 zamknięty): `ProgressDialog.
+        # Update()` pompuje komunikaty Windows, więc TIMER potrafi wejść w środek
+        # `_skany_postep`/`_obrazy_postep` (dziennik: „> _skany_postep”, „>
+        # _skany_sprawdz_anulowanie”, „<”, „<”). `wx.CallAfter` — a więc
+        # `_skany_gotowe` z `Destroy()` okna — do środka NIE wchodzi. Ten handler
+        # musi więc zostać TYLKO DO ODCZYTU: żadnego `Update`, `Destroy`, okien.
         if self._postep_skanow and self._postep_skanow.WasCancelled():
             self._anuluj_skany.set()
 

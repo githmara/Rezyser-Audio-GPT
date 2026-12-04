@@ -18,6 +18,7 @@ Albo jako skrypt (deleguje do pytesta): .venv/Scripts/python test_poliglota_skan
 """
 
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -461,6 +462,30 @@ def test_fokus_na_statusie_zanim_wczytaj_zgasnie(srodowisko, tmp_path):
     _wczytaj(panel, plik)
     assert "fokus na status" in kolej
     assert kolej.index("fokus na status") < len(kolej) - 1 - kolej[::-1].index("Wczytaj wylaczony")
+
+
+def test_handler_timera_anulowania_tylko_czyta_dialog(srodowisko):
+    # 19.23 (dlug 1.6, reentrancja): timer wchodzi w srodek
+    # `ProgressDialog.Update()` (zmierzone sonda). Handler moze wiec tylko
+    # zapytac o "Anuluj" - Update/Destroy w srodku Update to zagniezdzenie.
+    panel, _zapis = srodowisko
+    wywolania = []
+
+    class Postep:
+        def __getattr__(self, nazwa):
+            def metoda(*_a, **_k):
+                wywolania.append(nazwa)
+                return nazwa == "WasCancelled"
+            return metoda
+
+        def __bool__(self):
+            return True
+
+    panel._postep_skanow = Postep()
+    panel._anuluj_skany = threading.Event()
+    panel._skany_sprawdz_anulowanie(None)
+    assert wywolania == ["WasCancelled"]
+    assert panel._anuluj_skany.is_set()
 
 
 def test_koniec_odczytu_czeka_na_odblokowanie_ramki(srodowisko):
