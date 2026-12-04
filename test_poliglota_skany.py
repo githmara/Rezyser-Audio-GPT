@@ -355,6 +355,19 @@ def test_mojibake_przekodowany_z_informacja(srodowisko, tmp_path):
         zapis.komunikaty
 
 
+class _AtrapaPostepu:
+    """Okno postępu bez blokady ramki: `Update` i `Destroy` bez skutków."""
+
+    def __init__(self, *_a, **_k):
+        pass
+
+    def Update(self, *_a):
+        return True, False
+
+    def Destroy(self):
+        pass
+
+
 def test_konwerter_pyta_przed_zapisem_smieci(tmp_path, monkeypatch):
     # Konwerter nie ma odczytu obrazu: mówi, które strony są zniekształcone,
     # i domyślnie NIE konwertuje (dotąd: .docx z IPA i dialog „Sukces”).
@@ -367,6 +380,10 @@ def test_konwerter_pyta_przed_zapisem_smieci(tmp_path, monkeypatch):
                         lambda tresc, _t="", styl=0, *_a, **_k: pytania.append((tresc, styl)) or wx.NO)
     zapisy = []
     monkeypatch.setattr(gk.docx.document.Document, "save", lambda self, p: zapisy.append(p))
+    # 19.23: prawdziwe okno postępu blokuje ramkę do odroczonego `Destroy()`,
+    # a wynik wczytania czeka na zdjęcie blokady (timer, którego bez MainLoop
+    # nikt nie obsłuży). Test dotyczy pytania Konwertera, nie okna postępu.
+    monkeypatch.setattr(wx, "ProgressDialog", _AtrapaPostepu)
     ramka = wx.Frame(None)
     try:
         panel = gk.KonwerterPanel(ramka)

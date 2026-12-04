@@ -227,6 +227,39 @@ def test_wynik_stosowany_dokladnie_raz():
         app.Destroy()
 
 
+def test_wynik_czeka_na_odblokowanie_okna():
+    # 19.23: blokada PD_APP_MODAL schodzi dopiero z odroczonym `Destroy()` okna
+    # postępu. Okno zgody otwarte na zablokowanej ramce oddawało przy zamknięciu
+    # fokus wyłączonej kontrolce („'SetFocus' failed 0x57”).
+    import time
+    import gui_wczytanie_pdf as gwp
+    app = wx.App(False)
+    ramka = wx.Frame(None)
+    # Bez MainLoop `wx.Yield` nie obsługuje timerów (zmierzone) — pompa ręczna.
+    petla = wx.GUIEventLoop()
+
+    def pompuj(sekundy, dopoki=lambda: True):
+        koniec = time.time() + sekundy
+        while dopoki() and time.time() < koniec:
+            while petla.Pending():
+                petla.Dispatch()
+            time.sleep(0.02)
+
+    try:
+        wyniki = []
+        w = gwp.WczytaniePdf(ramka, "x.pdf", lambda wynik, exc: wyniki.append(wynik))
+        ramka.Disable()                      # jak pod oknem postępu PD_APP_MODAL
+        w._koniec("wynik", None)
+        pompuj(0.3)
+        assert wyniki == []                  # ramka zablokowana — wynik czeka
+        ramka.Enable()
+        pompuj(2, lambda: not wyniki)
+        assert wyniki == ["wynik"]
+    finally:
+        ramka.Destroy()
+        app.Destroy()
+
+
 def test_konwerter_drugi_start_odrzucony_i_buduje_po_wyniku(srodowisko, monkeypatch, tmp_path):
     import gui_konwerter as gk
     app, ramka, komunikaty, puszczaj, wywolania, _ = srodowisko

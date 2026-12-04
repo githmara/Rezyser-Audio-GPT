@@ -139,7 +139,24 @@ class WczytaniePdf:
             dlg.Destroy()
         if self._tlw and not self._okno_zamkniete:
             self._tlw.Unbind(wx.EVT_CLOSE, handler=self._przy_zamknieciu)
+        self._po_odblokowaniu(wynik, exc, 0)
+
+    def _po_odblokowaniu(self, wynik: core_pdf.WynikPdf | None, exc: Exception | None,
+                         proba: int) -> None:
+        """Wynik do panelu dopiero, gdy okno główne znów przyjmuje fokus.
+
+        `Destroy()` okna postępu (okno najwyższego poziomu) jest odroczone do
+        bezczynności pętli, a razem z nim zdjęcie blokady `PD_APP_MODAL` —
+        `wx.CallAfter` przychodzi PRZED nią (zmierzone: ok. 120 ms). Okno
+        zgody na odczyt skanów, otwarte na zablokowanej ramce, przy zamknięciu
+        oddawało fokus wyłączonej kontrolce: „'SetFocus' failed 0x57” w konsoli
+        i fokus na ramce zamiast na przycisku (19.23). Limit ok. 2 s: blokada,
+        która nie schodzi, nie może zatrzymać wczytania na zawsze.
+        """
         # Okno zamknięte w trakcie wczytania (patrz `__init__`).
         if self._okno_zamkniete or not self._okno or self._okno.IsBeingDeleted():
+            return
+        if self._tlw and not self._tlw.IsEnabled() and proba < 100:
+            wx.CallLater(20, self._po_odblokowaniu, wynik, exc, proba + 1)
             return
         self._gotowe(wynik, exc)
