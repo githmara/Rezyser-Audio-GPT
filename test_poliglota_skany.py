@@ -482,6 +482,8 @@ def test_koniec_odczytu_czeka_na_odblokowanie_ramki(srodowisko):
     panel._obrazy_blad("a.png", "blad")
     panel._zastepcze_koniec("a.pdf", None, 0, None, "blad")
     assert dalej == []                       # ramka zablokowana - nic nie rusza
+    # Audyt 19.23: watek juz nie zyje, ale wynik czeka - guardy "zajety" trzymaja.
+    assert panel._zajety()
     ramka.Enable()
     # Bez MainLoop `wx.Yield` nie obsluguje timerow (zmierzone) - pompa reczna.
     petla = wx.GUIEventLoop()
@@ -493,6 +495,7 @@ def test_koniec_odczytu_czeka_na_odblokowanie_ramki(srodowisko):
     assert sorted(dalej) == sorted(["_skany_gotowe_dalej", "_skany_blad_dalej",
                                     "_obrazy_gotowe_dalej", "_obrazy_blad_dalej",
                                     "_zastepcze_koniec_dalej"])
+    assert not panel._zajety()
 
 
 # Uruchomienie jako skrypt — deleguje do pytesta (kanon v19.2.1).

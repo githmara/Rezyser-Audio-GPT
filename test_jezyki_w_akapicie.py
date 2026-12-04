@@ -249,6 +249,10 @@ def test_seria_z_liczba_rzymska_ma_jezyk_cyrylicy():
     seria = [s for s in opcje["_segmenty_wynikowe"] if "889700" in s[1]]
     assert seria and seria[0][0] == "ru"
     assert cp._jezyk_cyrylicy_wdrozony("Rozdział IV") is None      # lacinka zostaje lacinka
+    # Audyt 19.23: tylko POPRAWNE liczby rzymskie - skroty z liter IVXLCDM
+    # (DVD, LCD, MIDI, XML, CIVIL) to lacinka i nie oddaja akapitu cyrylicy.
+    assert cp._jezyk_cyrylicy_wdrozony("DVD LCD MIDI XML монитор") is None
+    assert cp._jezyk_cyrylicy_wdrozony("XIV-СН № 12") == "ru"
 
 
 def test_kawalki_spanow_linia_w_calosci_w_spanie():

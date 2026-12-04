@@ -255,9 +255,12 @@ def test_wynik_czeka_na_odblokowanie_okna():
         w._koniec("wynik", None)
         pompuj(0.3)
         assert wyniki == []                  # ramka zablokowana — wynik czeka
+        # Audyt 19.23: do dostarczenia wyniku okno jest „zajęte” dla guardów.
+        assert gwp.czeka_na_odblokowanie(ramka)
         ramka.Enable()
         pompuj(2, lambda: not wyniki)
         assert wyniki == ["wynik"]
+        assert not gwp.czeka_na_odblokowanie(ramka)
     finally:
         ramka.Destroy()
         app.Destroy()

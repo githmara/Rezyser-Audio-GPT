@@ -162,5 +162,9 @@
     "POSSIBLE|znak-PL:Ń|[STRESZCZENIE POPRZEDNICH WYDARZEŃ]:",
     "POSSIBLE|znak-PL:Ń|[STRESZCZENIE POPRZEDNICH WYDARZEŃ]:",
     "POSSIBLE|znak-PL:ń|You map a natural-language description of a language (often given in a locative or otherwise inflected form, in any lang"
+  ],
+  "wx_napisy.py": [
+    "POSSIBLE|slowo-PL:anuluj|wx_napisy.anuluj",
+    "POSSIBLE|znak-PL:ł|wx nie wczytał katalogu {…} dla '{…}' z {…}"
   ]
 }

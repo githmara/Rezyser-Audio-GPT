@@ -315,7 +315,9 @@ class KonwerterPanel(wx.Panel):
     def _zajety(self) -> bool:
         """19.15: wczytanie PDF-a biegnie w wątku — drugi start w tym czasie
         jest odrzucany komunikatem (guard na WEJŚCIU handlera)."""
-        if self._worker_thread and self._worker_thread.is_alive():
+        # Audyt 19.23: także wynik czekający na odblokowanie ramki po oknie postępu.
+        if (self._worker_thread and self._worker_thread.is_alive()) or \
+                gui_wczytanie_pdf.czeka_na_odblokowanie(self):
             wx.MessageBox(t("poliglota.zajety_tresc"), t("poliglota.zajety_tytul"),
                           wx.OK | wx.ICON_INFORMATION, self)
             return True

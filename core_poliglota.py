@@ -1308,7 +1308,13 @@ def _alfabety_wdrozone(kody: list[str] | None = None) -> dict[str, str]:
     return _CACHE_ALFABETOW_PACZEK[klucz]
 
 
-_RE_LICZBA_RZYMSKA = re.compile(r"(?<![^\W\d_])[IVXLCDM]+(?![^\W\d_])")
+# Tylko POPRAWNA liczba rzymska (audyt 19.23): samo `[IVXLCDM]+` zjadało
+# łacińskie skróty i słowa z tych liter (CIVIL, DVD, LCD, MIDI, XML), a akapit
+# „DVD LCD MIDI XML монитор” stawał się cyrylicą. MD/MDC zostają (to liczby).
+_RE_LICZBA_RZYMSKA = re.compile(
+    r"(?<![^\W\d_])(?=[IVXLCDM])"
+    r"M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})"
+    r"(?![^\W\d_])")
 
 
 def _jezyk_cyrylicy_wdrozony(tekst: str,

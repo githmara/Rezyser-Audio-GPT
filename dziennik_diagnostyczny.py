@@ -28,8 +28,10 @@ Dwie warstwy (decyzja maintainera 2026-12-04):
   dynamicznie — wyłączony nie kosztuje nic na zdarzeniu.
 
 PRYWATNOŚĆ (kontrakt, pilnowany testami): dziennik może zawierać klasę, nazwę
-wx, id i stan kontrolki, etykietę przycisku / pozycji menu i tytuł okna —
-teksty interfejsu z ``ui.yaml``. NIGDY: wartości pól, treści ``MessageBox``
+wx, id i stan kontrolki, etykietę pozycji menu i tytuł okna — teksty
+interfejsu z ``ui.yaml`` — oraz etykietę przycisku, ale TYLKO trzymanego pod
+nazwą pola albo ze standardowym id (przyciski z treści modelu, np. wybory
+opowieści, nie mają żadnego z nich). NIGDY: wartości pól, treści ``MessageBox``
 ani wiadomości dialogów, argumentów śledzonych funkcji (niosą nazwy plików),
 ścieżek (każda ścieżka bezwzględna → ``<path>``). :func:`krok` przyjmuje
 wyłącznie liczby i wartości logiczne — tekst zamienia na nazwę typu.
@@ -212,6 +214,11 @@ def _atrybut(okno: wx.Window) -> str | None:
     return None
 
 
+def _standardowe_id(id_okna: int) -> bool:
+    """wx.ID_OK, wx.ID_CLOSE… (wxPython nie wystawia `wxIsStockID`)."""
+    return wx.ID_LOWEST <= id_okna <= wx.ID_HIGHEST
+
+
 def opisz(okno: object) -> str:
     """``Klasa field=… id=…`` + stan i etykieta interfejsu; nigdy wartość pola.
 
@@ -222,6 +229,7 @@ def opisz(okno: object) -> str:
         if okno is None or not isinstance(okno, wx.Window) or not okno:
             return "none"
         czesci = [type(okno).__name__]
+        atrybut = None
         if not isinstance(okno, wx.TopLevelWindow):
             atrybut = _atrybut(okno)
             if atrybut:
@@ -234,7 +242,11 @@ def opisz(okno: object) -> str:
         if isinstance(okno, wx.TopLevelWindow):
             czesci.append(f"title=«{oczysc(okno.GetTitle(), _MAKS_DLUGOSC_ETYKIETY)}»")
         else:
-            if isinstance(okno, _KLASY_Z_ETYKIETA):
+            # Etykieta tylko dla kontrolek z nazwą pola albo standardowym id
+            # (Zamknij, OK…). Przyciski budowane w pętli z treści — wybory
+            # opowieści (`gui_opowiesci`), opcje burzy (`gui_rezyser`) — nie
+            # mają ani jednego, a ich etykieta to treść użytkownika (audyt 19.23).
+            if isinstance(okno, _KLASY_Z_ETYKIETA) and (atrybut or _standardowe_id(okno.GetId())):
                 czesci.append(f"label=«{oczysc(okno.GetLabel(), _MAKS_DLUGOSC_ETYKIETY)}»")
             tlw = wx.GetTopLevelParent(okno)
             if tlw:
@@ -331,8 +343,16 @@ def odinstaluj() -> None:
                 wx.Log.SetActiveTarget(stary)
         except Exception:  # noqa: BLE001
             pass
-        # Destruktor wxLogChain usuwa swój cel; obiekty Pythona trzymamy do
-        # końca procesu, żeby GC nie zwolnił drugi raz tego samego C++.
+        # Destruktor wxLogChain usuwa swój cel, a Python był jego właścicielem:
+        # przy wyjściu procesu zwalniał to samo C++ drugi raz — STATUS_HEAP_
+        # CORRUPTION (0xc0000374) po „27 passed” (audyt 19.23). Oddajemy
+        # własność celu C++; obiekty trzymamy, żeby nie zniknęły przed łańcuchem.
+        try:
+            import wx.siplib as sip  # noqa: PLC0415
+            if _cel is not None and sip.ispyowned(_cel):
+                sip.transferto(_cel, None)
+        except Exception:  # noqa: BLE001
+            pass
         _zachowane.append((_lancuch, _cel))
     _lancuch = None
     _cel = None

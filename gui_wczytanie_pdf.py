@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 import traceback
 from collections.abc import Callable
 
@@ -152,8 +153,23 @@ class WczytaniePdf:
         self._gotowe(wynik, exc)
 
 
+LIMIT_ODBLOKOWANIA_S = 2.0
+_ATRYBUT_CZEKANIA = "_czeka_na_odblokowanie"
+
+
+def czeka_na_odblokowanie(okno: wx.Window) -> bool:
+    """Czy wynik zakończonego wątku czeka jeszcze na odblokowanie ramki.
+
+    Audyt 19.23: wątek już nie żyje, więc guard `is_alive()` przepuszczał
+    „Wczytaj”/„Wyczyść” w szczelinie między zdjęciem blokady a odpaleniem
+    timera — a potem dochodził wynik STAREGO wczytania. Panele sprawdzają
+    to razem z `is_alive()`.
+    """
+    return bool(okno) and getattr(okno, _ATRYBUT_CZEKANIA, 0) > 0
+
+
 def po_odblokowaniu(okno: wx.Window, funkcja: Callable[..., None], *argumenty,
-                    _proba: int = 0) -> None:
+                    _termin: float | None = None, _proba: int = 0) -> None:
     """`funkcja(*argumenty)` dopiero, gdy okno główne znów przyjmuje fokus.
 
     Wołaj zaraz po `Destroy()` okna postępu `PD_APP_MODAL`, przed pierwszym
@@ -162,14 +178,22 @@ def po_odblokowaniu(okno: wx.Window, funkcja: Callable[..., None], *argumenty,
     przychodzi PRZED nią (zmierzone: ok. 120 ms). Okno otwarte na zablokowanej
     ramce (zgoda na odczyt skanów, „wykryto język”, podsumowanie odczytu) przy
     zamknięciu oddawało fokus wyłączonej kontrolce: „'SetFocus' failed 0x57”
-    w konsoli i fokus na gołej ramce, więc NVDA milczał (19.23). Limit ok. 2 s:
-    blokada, która nie schodzi, nie może zatrzymać wczytania na zawsze.
+    w konsoli i fokus na gołej ramce, więc NVDA milczał (19.23). Limit
+    `LIMIT_ODBLOKOWANIA_S` liczony zegarem (timer Windows ma ok. 15 ms
+    rozdzielczości, więc licznik prób rozjeżdżał się z opisem): blokada, która
+    nie schodzi, nie może zatrzymać wczytania na zawsze. Do wywołania
+    `funkcja` okno jest „zajęte” (`czeka_na_odblokowanie`).
     """
     if not okno or okno.IsBeingDeleted():
         return
+    if _termin is None:
+        _termin = time.monotonic() + LIMIT_ODBLOKOWANIA_S
+        setattr(okno, _ATRYBUT_CZEKANIA, getattr(okno, _ATRYBUT_CZEKANIA, 0) + 1)
     tlw = wx.GetTopLevelParent(okno)
-    if tlw and not tlw.IsEnabled() and _proba < 100:
-        wx.CallLater(20, po_odblokowaniu, okno, funkcja, *argumenty, _proba=_proba + 1)
+    if tlw and not tlw.IsEnabled() and time.monotonic() < _termin:
+        wx.CallLater(20, po_odblokowaniu, okno, funkcja, *argumenty,
+                     _termin=_termin, _proba=_proba + 1)
         return
+    setattr(okno, _ATRYBUT_CZEKANIA, max(0, getattr(okno, _ATRYBUT_CZEKANIA, 1) - 1))
     dziennik.krok("po_odblokowaniu", prob=_proba, ramka_aktywna=bool(tlw and tlw.IsEnabled()))
     funkcja(*argumenty)

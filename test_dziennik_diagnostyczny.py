@@ -12,6 +12,7 @@ trafiają do pliku. Bez MainLoop; zdarzenia przez ``ProcessEvent``.
 Uruchom:  .venv/Scripts/python -m pytest test_dziennik_diagnostyczny.py -q
 """
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -199,6 +200,41 @@ def test_fokus_i_klik_z_polem_z_kodu_bez_wartosci_ani_nazwy(dziennik):
     assert "DISABLED" in tresc and "in=Frame" in tresc
     # Nazwa dostępności (z nazwą pliku) i wartość pola — nigdy.
     _bez_danych(tresc)
+
+
+def test_przycisk_z_tresci_bez_etykiety(dziennik):
+    # Audyt 19.23: wybory opowieści (`gui_opowiesci`) i opcje burzy
+    # (`gui_rezyser`) to przyciski z treści modelu, budowane w pętli — bez pola
+    # i bez standardowego id. Ich etykieta to historia użytkownika.
+    ramka, panel = _ramka_z_panelem()
+    wybor = wx.Button(panel, label="2. " + TAJNE)
+    zamknij = wx.Button(panel, wx.ID_CLOSE, label="Zamknij")
+    dd.ustaw_pelny(True)
+    _wyslij(wybor, wx.wxEVT_BUTTON)
+    _wyslij(zamknij, wx.wxEVT_BUTTON)
+    tresc = _tresc(dziennik)
+    assert "CLICK Button id=" in tresc
+    assert "label=«Zamknij»" in tresc              # standardowe id — tekst interfejsu
+    _bez_danych(tresc)
+
+
+def test_odinstaluj_nie_psuje_sterty_przy_wyjsciu(tmp_path):
+    # Audyt 19.23: po `odinstaluj` Python i destruktor wxLogChain zwalniały ten
+    # sam cel — proces kończył się 0xc0000374 mimo „27 passed”.
+    skrypt = tmp_path / "wyjscie.py"
+    skrypt.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(Path(__file__).parent)!r})\n"
+        "import wx\n"
+        "import dziennik_diagnostyczny as dd\n"
+        "app = wx.App(False)\n"
+        f"dd._sciezka_nadpisana = {str(tmp_path / 'd.txt')!r}\n"
+        "dd.zainstaluj()\n"
+        "dd.ustaw_pelny(True, zapisz_zmiane=False)\n"
+        "dd.odinstaluj()\n",
+        encoding="utf-8")
+    wynik = subprocess.run([sys.executable, str(skrypt)], capture_output=True, timeout=60)
+    assert wynik.returncode == 0, (hex(wynik.returncode & 0xFFFFFFFF), wynik.stderr[-500:])
 
 
 def test_wylaczenie_zdejmuje_filtr(dziennik):

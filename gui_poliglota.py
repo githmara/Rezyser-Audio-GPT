@@ -755,10 +755,15 @@ class PoliglotaPanel(wx.Panel):
     # ==================================================================
     # OBSŁUGA PLIKU ŹRÓDŁOWEGO
     # ==================================================================
+    def _zajety(self) -> bool:
+        """Wątek pracuje ALBO jego wynik czeka na odblokowanie ramki (audyt 19.23)."""
+        return bool(self._worker_thread and self._worker_thread.is_alive()) or \
+            gui_wczytanie_pdf.czeka_na_odblokowanie(self)
+
     def _on_browse(self, _event: wx.Event) -> None:
         # 19.15: zmiana pliku w trakcie pracy wątku (wczytanie PDF-a, skany,
         # tłumaczenie) podmieniałaby ścieżkę, którą czyta callback końca.
-        if self._worker_thread and self._worker_thread.is_alive():
+        if self._zajety():
             wx.MessageBox(t("poliglota.zajety_tresc"), t("poliglota.zajety_tytul"),
                           wx.OK | wx.ICON_INFORMATION, self)
             return
@@ -776,7 +781,7 @@ class PoliglotaPanel(wx.Panel):
         # 19.14: odczyt stron-skanów biegnie w wątku, a `_file_content` jest
         # wtedy jeszcze pusty — bez tego guardu drugi „Wczytaj" startował
         # drugi, płatny odczyt.
-        if self._worker_thread and self._worker_thread.is_alive():
+        if self._zajety():
             # 19.15: także wczytanie PDF-a w wątku — odmowa z komunikatem, nie cisza.
             wx.MessageBox(t("poliglota.zajety_tresc"), t("poliglota.zajety_tytul"),
                           wx.OK | wx.ICON_INFORMATION, self)
@@ -1634,7 +1639,7 @@ class PoliglotaPanel(wx.Panel):
         # tłumaczenie lądowało w bieżącym katalogu roboczym z pustym
         # oryginałem; po wyczyszczeniu dało się też wczytać INNY plik
         # w trakcie pracy wątku.
-        if self._worker_thread and self._worker_thread.is_alive():
+        if self._zajety():
             wx.MessageBox(t("poliglota.zajety_tresc"),
                           t("poliglota.zajety_tytul"),
                           wx.OK | wx.ICON_INFORMATION, self)
@@ -1867,7 +1872,7 @@ class PoliglotaPanel(wx.Panel):
                           wx.OK | wx.ICON_WARNING, self)
             return
 
-        if self._worker_thread and self._worker_thread.is_alive():
+        if self._zajety():
             wx.MessageBox(t("poliglota.zajety_tresc"),
                           t("poliglota.zajety_tytul"),
                           wx.OK | wx.ICON_INFORMATION, self)
