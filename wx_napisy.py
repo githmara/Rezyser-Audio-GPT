@@ -94,8 +94,7 @@ def zainstaluj(kod_jezyka: str, katalog_bazowy: str | None = None) -> bool:
         baza = katalog_bazowy or os.path.join(tempfile.gettempdir(), "rezyser_audio_wx")
         folder = os.path.join(baza, kod_jezyka, "LC_MESSAGES")
         os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, DOMENA + ".mo"), "wb") as plik:
-            plik.write(katalog_mo(napisy))
+        _zapisz_katalog(os.path.join(folder, DOMENA + ".mo"), katalog_mo(napisy))
 
         wx.FileTranslationsLoader.AddCatalogLookupPathPrefix(baza)
         katalog_wx = os.path.join(os.path.dirname(wx.__file__), "locale")
@@ -105,8 +104,8 @@ def zainstaluj(kod_jezyka: str, katalog_bazowy: str | None = None) -> bool:
         info = wx.Locale.FindLanguageInfo(kod_jezyka)
         if info is not None:
             tlumaczenia.SetLanguage(info.Language)
-        else:
-            tlumaczenia.SetLanguageStr(kod_jezyka)
+        else:   # audyt 19.23 A4: wxPython 4.3 nie ma SetLanguageStr
+            tlumaczenia.SetLanguage(kod_jezyka)
         tlumaczenia.AddStdCatalog()                # brak w paczce = nic złego
         aktywny = tlumaczenia.AddCatalog(DOMENA)   # ostatni = pierwszeństwo
         wx.Translations.Set(tlumaczenia)
@@ -117,6 +116,39 @@ def zainstaluj(kod_jezyka: str, katalog_bazowy: str | None = None) -> bool:
     except Exception as blad:  # noqa: BLE001 — angielski wx to nie powód, by nie wstać
         _zapisz_blad(blad)
         return False
+
+
+def _zapisz_katalog(sciezka: str, dane: bytes) -> None:
+    """Zapis ``.mo`` odporny na drugą instancję aplikacji startującą naraz.
+
+    Audyt 19.23 A3: dwie instancje przepisywały ten sam plik w miejscu, więc
+    wx potrafił wczytać katalog ucięty w pół — i ``AddCatalog`` zwracał True.
+    Ta sama treść nie jest więc przepisywana wcale, a inna idzie przez plik
+    tymczasowy i atomowe ``os.replace``: czytelnik widzi stary albo nowy
+    komplet, nigdy połowę.
+    """
+    try:
+        with open(sciezka, "rb") as plik:
+            if plik.read() == dane:
+                return
+    except OSError:
+        pass
+    tymczasowy = f"{sciezka}.{os.getpid()}.tmp"
+    os.makedirs(os.path.dirname(sciezka) or ".", exist_ok=True)
+    with open(tymczasowy, "wb") as plik:
+        plik.write(dane)
+    try:
+        os.replace(tymczasowy, sciezka)
+    except OSError:
+        # Plik trzymany przez drugą instancję (Windows): jej komplet jest
+        # równie dobry, o ile ma naszą treść — inaczej to prawdziwa awaria.
+        try:
+            os.remove(tymczasowy)
+        except OSError:
+            pass
+        with open(sciezka, "rb") as plik:
+            if plik.read() != dane:
+                raise
 
 
 def _zapisz_blad(blad: Exception) -> None:

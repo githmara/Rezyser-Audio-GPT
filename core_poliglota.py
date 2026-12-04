@@ -138,11 +138,14 @@ def normalizuj_liczby(tekst: str, jezyk: str = "pl") -> str:
     lepiej zostawić cyfry niż wybuchnąć.
     """
     def zamien(match: re.Match[str]) -> str:
+        if match.group().startswith("&"):      # encja numeryczna: „&#160;” zostaje
+            return match.group()
         try:
             return num2words(match.group(), lang=jezyk)
         except Exception:
             return match.group()
-    return re.sub(r"\d+", zamien, tekst)
+    # Audyt 19.23: „&#160;” dawało „&#sto sześćdziesiąt;” (dosłownie w wyniku).
+    return re.sub(r"&#(?:[0-9]+|[xX][0-9a-fA-F]+);|\d+", zamien, tekst)
 
 
 def sklej_pojedyncze_litery(tekst: str) -> str:
@@ -1472,6 +1475,9 @@ def _jezyk_lacinki_dokumentu(czesci: list[str], fallback: str) -> str | None:
     return None
 
 
+_RE_ENCJA_HTML = re.compile(r"&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
+
+
 def _kawalki_jezykow(akapit: str, stan: dict) -> list[tuple[str | None, str]]:
     """Akapit jako ``(kod | None, kawałek)``; ``None`` = cały akapit neutralny.
 
@@ -1504,9 +1510,21 @@ def _kawalki_jezykow(akapit: str, stan: dict) -> list[tuple[str | None, str]]:
     pierwszy = next((k for k, _, _ in surowe if k), None)
     if pierwszy is None:
         return [(None, akapit)]
+    # Audyt 19.23 A1: granica pism wypadała WEWNĄTRZ encji HTML
+    # („Шубина&nbsp;określenie” → „Шубина&</span>nbsp;”), więc czytnik dostawał
+    # dosłowne „nbsp;”. Granica w encji cofa się na jej początek.
+    encje = [(m.start(), m.end()) for m in _RE_ENCJA_HTML.finditer(akapit)]
+
+    def poza_encja(pozycja: int) -> int:
+        for poczatek, koniec in encje:
+            if poczatek < pozycja < koniec:
+                return poczatek
+        return pozycja
+
     kawalki: list[tuple[str | None, str]] = []
     biezacy, od = pierwszy, 0
     for kod, start, _ in surowe:
+        start = max(od, poza_encja(start))
         if kod and kod != biezacy:
             kawalki.append((biezacy, akapit[od:start]))
             biezacy, od = kod, start
@@ -1856,7 +1874,9 @@ def _segmentuj_z_ochrona_tagow(
             # dosłownie w tytule okna („Свид. о закл. брака_<span lang="pl">…”).
             # Tylko domknięty tytuł: dosłowne „<title>” w zwykłym tekście
             # (.txt, .md) bez `</title>` wyłączałoby podział do końca pliku.
-            if re.match(r"<title[\s>]", czesc, re.IGNORECASE) and any(
+            # Samozamykające `<title/>` (inline SVG) nie otwiera tytułu (audyt 19.23 A6).
+            if re.match(r"<title[\s>]", czesc, re.IGNORECASE) and \
+                    not czesc.rstrip(">").rstrip().endswith("/") and any(
                     c.lower().startswith("</title") for c in czesci[i + 2::2]):
                 w_tytule = True
             elif czesc.lower().startswith("</title"):
@@ -2118,7 +2138,43 @@ def zastosuj_reguly_fonetyczne(tekst: str, wariant: str,
     return tekst
 
 
+#: Pierwszy zastępnik encji: płaszczyzna 15 (Supplementary PUA-A) — żadna
+#: reguła paczki, detektor pism ani `num2words` go nie dotyka.
+_ZASTEPNIK_ENCJI = 0xF0000
+
+
 def _przetworz_rezyser(tekst: str, jezyk: str, cfg: dict, opcje: dict) -> str:
+    """:func:`_przetworz_rezyser_tekst` z encjami HTML wyjętymi spod przekształceń.
+
+    Audyt 19.23: encja to znacznik, nie tekst — a chroniliśmy tylko ``<…>``.
+    Akcent rosyjski cyrylizował nazwę („&nbsp;” → „&нбсп;”), normalizacja
+    liczb rozpisywała numer („&#160;” → „&#sto sześćdziesiąt;”), a podział na
+    języki rozcinał ją spanem. Wtedy czytnik dostaje dosłowne śmieci. Każda
+    encja dostaje na czas przetwarzania własny znak z prywatnego obszaru
+    Unicode (nie litera, nie cyfra, granica słowa jak spacja) i wraca po nim
+    także w segmentach wynikowych. Tekst, który już ma znaki z tego obszaru,
+    idzie bez ochrony — lepiej stara ścieżka niż pomylona encja.
+    """
+    encje = sorted(set(_RE_ENCJA_HTML.findall(tekst)))
+    if not encje or len(encje) > 0xFFFD or any(
+            _ZASTEPNIK_ENCJI <= ord(z) <= 0x10FFFF for z in tekst):
+        return _przetworz_rezyser_tekst(tekst, jezyk, cfg, opcje)
+    zastepniki = {e: chr(_ZASTEPNIK_ENCJI + i) for i, e in enumerate(encje)}
+    wzor = re.compile("|".join(map(re.escape, zastepniki.values())))
+    odwrotnie = {z: e for e, z in zastepniki.items()}
+
+    def przywroc(s: str) -> str:
+        return wzor.sub(lambda m: odwrotnie[m.group()], s)
+
+    schowany = _RE_ENCJA_HTML.sub(lambda m: zastepniki[m.group()], tekst)
+    wynik = przywroc(_przetworz_rezyser_tekst(schowany, jezyk, cfg, opcje))
+    if opcje.get("_segmenty_wynikowe"):
+        opcje["_segmenty_wynikowe"] = [
+            (k, przywroc(t), f) for k, t, f in opcje["_segmenty_wynikowe"]]
+    return wynik
+
+
+def _przetworz_rezyser_tekst(tekst: str, jezyk: str, cfg: dict, opcje: dict) -> str:
     """Rezyser: akcent / oczyszczenie / naprawiacz – z dynamiczną detekcją języka.
 
     13.5: silnik segmentuje wejście na akapity (z ochroną tagów HTML),
@@ -3834,7 +3890,10 @@ def zapisz_wynik(
     if ext in (".txt", ".md"):
         out_path = os.path.join(katalog_wyjscia, f"{base_name}.html")
         linie = tresc_wynikowa.split("\n")
-        tytul = linie[0].strip() if linie and linie[0].strip() else "Dokument"
+        # Audyt 19.23 A2: pierwsza linia wyniku niesie już `<span lang>`
+        # wtrętów, a `<title>` to RCDATA — tytuł okna czytał znaczniki dosłownie.
+        # Tytuł = tekst linii bez znaczników (encje zostają, jak w treści).
+        tytul = (_bez_tagow(linie[0]) if linie else "") or "Dokument"
         body = _zbuduj_html_z_akapitow(
             tresc_wynikowa,
             segmenty_wynikowe if not jest_naprawiacz else None,

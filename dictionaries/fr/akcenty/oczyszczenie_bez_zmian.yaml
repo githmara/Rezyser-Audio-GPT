@@ -13,7 +13,7 @@ opis: |
   lecture d'un document numérisé.
 iso: fr
 kategoria: oczyszczenie
-kolejnosc: 30
+kolejnosc: 25
 czysc_tekst_tts: false
 normalizuj_liczby: false
 skleja_pojedyncze_litery: false

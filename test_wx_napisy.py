@@ -68,6 +68,26 @@ def test_wx_tlumaczy_napisy_okna_postepu(aplikacja, tmp_path, kod, anuluj, uplyn
     assert anuluj in etykiety and uplynelo in etykiety
 
 
+def test_zapis_katalogu_nie_przepisuje_tej_samej_tresci(tmp_path):
+    # Audyt 19.23 A3: druga instancja przepisywala plik czytany przez pierwsza.
+    sciezka = tmp_path / "k.mo"
+    wx_napisy._zapisz_katalog(str(sciezka), b"abc")
+    mtime = sciezka.stat().st_mtime_ns
+    wx_napisy._zapisz_katalog(str(sciezka), b"abc")
+    assert sciezka.stat().st_mtime_ns == mtime
+    wx_napisy._zapisz_katalog(str(sciezka), b"inna")
+    assert sciezka.read_bytes() == b"inna"
+    assert [p.name for p in tmp_path.iterdir()] == ["k.mo"]       # bez sierot .tmp
+
+
+def test_jezyk_spoza_tabeli_wx(aplikacja, tmp_path, monkeypatch):
+    # Audyt 19.23 A4: galaz bez wx.LanguageInfo wolala nieistniejace SetLanguageStr.
+    i18n.ustaw_jezyk("is")
+    monkeypatch.setattr(wx.Locale, "FindLanguageInfo", staticmethod(lambda kod: None))
+    assert wx_napisy.zainstaluj("is", str(tmp_path)) is True
+    assert wx.GetTranslation("Cancel") == "Hætta við"
+
+
 def test_kazda_paczka_ma_komplet_kluczy():
     klucze = {k.split(".", 1)[1] for k in wx_napisy.NAPISY_WX.values()}
     paczki = [p for p in (KORZEN / "dictionaries").iterdir() if (p / "gui" / "ui.yaml").exists()]

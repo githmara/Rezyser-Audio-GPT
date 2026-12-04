@@ -1029,7 +1029,7 @@ def szablon_oczyszczenie(id_pliku: str, etykieta: str,
     bez_liczb = bez_zmian or "bez_liczb" in id_pliku
     normalizuj_liczby = "false" if bez_liczb else "true"
     czysc = "false" if bez_zmian else "true"
-    kolejnosc = 30 if bez_zmian else 20
+    kolejnosc = 25 if bez_zmian else 20
     if bez_zmian:
         opis_wariantu = ("does NOT change the text at all (no cleaning, no number "
                          "normalization) and only marks the language of each "
@@ -1118,9 +1118,9 @@ a cleaning accent in the {natywna_baza} pack, GUI-visible label:
    - `oczyszczenie_bez_liczb`: as above but `normalizuj_liczby: false`.
    - `oczyszczenie_bez_zmian`: `czysc_tekst_tts: false`,
      `normalizuj_liczby: false`, `skleja_pojedyncze_litery: false`,
-     `kolejnosc: 30`.
+     `kolejnosc: 25`.
 4. `zamiany: []` (empty list — this is not a phonetic accent).
-5. `kolejnosc: 20` (`30` for `oczyszczenie_bez_zmian`) — places it above
+5. `kolejnosc: 20` (`25` for `oczyszczenie_bez_zmian`) — places it above
    the phonetic accents in the GUI.
 
 # NATIVE-LANGUAGE REQUIREMENTS

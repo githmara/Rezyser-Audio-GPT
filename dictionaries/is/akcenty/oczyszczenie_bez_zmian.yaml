@@ -11,7 +11,7 @@ opis: |
   texta sem á að haldast óbreyttur, til dæmis lestur skannaðs skjals.
 iso: is
 kategoria: oczyszczenie
-kolejnosc: 30
+kolejnosc: 25
 czysc_tekst_tts: false
 normalizuj_liczby: false
 skleja_pojedyncze_litery: false

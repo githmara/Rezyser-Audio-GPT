@@ -24,6 +24,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import core_poliglota as cp
 
+KORZEN = Path(__file__).parent
+
 pytestmark = pytest.mark.skipif(cp._zbuduj_detektor_lingua() is None,
                                 reason="lingua niedostepna")
 
@@ -175,6 +177,66 @@ def test_oczyszczenie_bez_zmian_html_zostaje_nietkniety():
 ])
 def test_nazwa_pliku_wariantu_oczyszczenia(wariant, prefiks):
     assert cp.sufiks_nazwy_pliku("Rezyser", "pl", wariant, "skan") == prefiks + "skan"
+
+
+@pytest.mark.parametrize("encja", ["&nbsp;", "&amp;", "&#160;", "&#x2014;"])
+def test_granica_jezykow_nie_tnie_encji(encja):
+    # Audyt 19.23 A1: "Шубина&</span>nbsp;" - czytnik dostawal doslowne "nbsp;".
+    html = ('<html lang="ru"><body><p>фамилия Шубина' + encja +
+            "określenie prawne słowa i więcej tekstu</p></body></html>")
+    for wariant in ("oczyszczenie_bez_zmian", "oczyszczenie"):
+        wynik = cp.przetworz(html, "Rezyser", "pl", wariant, {})
+        assert encja in wynik, wariant                      # w calosci, bez spanu w srodku
+        assert '<span lang="ru">фамилия Шубина' in wynik, wariant
+
+
+@pytest.mark.parametrize("wariant", ["rosyjski", "angielski", "oczyszczenie"])
+def test_przeksztalcenia_nie_ruszaja_encji(wariant):
+    # Audyt 19.23: cyrylizacja dawala "&нбсп;", normalizacja "&#sto szescdziesiat;".
+    html = ('<html lang="pl"><body><p>To jest zdanie&nbsp;polskie &amp; drugie'
+            "&#160;słowo i&#x2014;trzecie</p></body></html>")
+    wynik = cp.przetworz(html, "Rezyser", "pl", wariant, {})
+    for encja in ("&nbsp;", "&amp;", "&#160;", "&#x2014;"):
+        assert encja in wynik, (wariant, encja)
+    assert not any(0xF0000 <= ord(z) for z in wynik)       # zastepniki wrocily
+
+
+def test_samozamykajacy_title_svg_nie_wylacza_podzialu():
+    # Audyt 19.23 A6: <title /> w inline SVG otwieral tryb tytulu.
+    html = ('<html lang="ru"><head><title>Dok</title></head><body>'
+            '<svg><title /></svg>'
+            "<p>определение ochrona prawna существенно шире российского понимания</p>"
+            "<svg><title>opis</title></svg></body></html>")
+    wynik = cp.przetworz(html, "Rezyser", "pl", "oczyszczenie_bez_zmian", {})
+    assert '<span lang="pl">ochrona prawna</span>' in wynik
+
+
+def test_tytul_z_txt_bez_spanow(tmp_path):
+    # Audyt 19.23 A2: zapis .txt -> .html bral pierwsza linie wyniku ze spanami.
+    zrodlo = ("Свидетельство о браке – Akt małżeństwa nr 12 wydany w Krakowie\n\n"
+              "фамилия Шубина")
+    opcje = {}
+    wynik = cp.przetworz(zrodlo, "Rezyser", "pl", "oczyszczenie_bez_zmian", opcje)
+    assert "<span" in wynik.split("\n")[0]
+    sciezka = cp.zapisz_wynik(wynik, str(tmp_path), "w", ".txt", "pl", "Rezyser",
+                              cp.wariant_po_id("Rezyser", "pl", "oczyszczenie_bez_zmian"),
+                              zrodlo, segmenty_wynikowe=opcje["_segmenty_wynikowe"])
+    tresc = open(sciezka, encoding="utf-8").read()
+    tytul = tresc[tresc.index("<title>") + 7:tresc.index("</title>")]
+    assert "<" not in tytul and "Akt małżeństwa nr 12" in tytul
+
+
+def test_bez_zmian_stoi_nad_akcentami_w_kazdej_paczce():
+    # Audyt 19.23 A5: kolejnosc 30 kolidowala z akcentem fonetycznym.
+    import yaml
+    for paczka in (KORZEN / "dictionaries").iterdir():
+        akcenty = paczka / "akcenty"
+        if not (akcenty / "oczyszczenie_bez_zmian.yaml").exists():
+            continue
+        cfg = [yaml.safe_load(p.read_text(encoding="utf-8")) for p in akcenty.glob("*.yaml")]
+        nasz = next(c["kolejnosc"] for c in cfg if c["id"] == "oczyszczenie_bez_zmian")
+        fonetyczne = [c["kolejnosc"] for c in cfg if c.get("kategoria") == "akcent"]
+        assert fonetyczne and nasz < min(fonetyczne), paczka.name
 
 
 def test_kawalki_spanow_linia_w_calosci_w_spanie():

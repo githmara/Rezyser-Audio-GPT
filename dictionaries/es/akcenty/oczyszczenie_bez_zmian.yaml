@@ -12,7 +12,7 @@ opis: |
   intacto, como la lectura de un documento escaneado.
 iso: es
 kategoria: oczyszczenie
-kolejnosc: 30
+kolejnosc: 25
 czysc_tekst_tts: false
 normalizuj_liczby: false
 skleja_pojedyncze_litery: false

@@ -45,6 +45,14 @@ language split could put an HTML language tag into the document title, and
 the browser showed it literally in the window title. The title is now kept
 in one language.
 
+**HTML entities stay intact.** In an HTML file, escaped characters such as
+`&nbsp;`, `&amp;` or `&#160;` could come out damaged: the Russian accent
+turned their names into Cyrillic, number normalization spelled out their
+numbers, and the language split could cut one in half. The screen reader then
+read the leftovers aloud. Entities now pass through every option unchanged.
+The title of a page saved from a `.txt` file also no longer carries language
+markup.
+
 **Under the hood.** The Anthropic SDK moves from 2.16.0 to 2.17.0.
 
 ### Planned or deferred
