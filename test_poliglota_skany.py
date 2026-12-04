@@ -463,6 +463,38 @@ def test_fokus_na_statusie_zanim_wczytaj_zgasnie(srodowisko, tmp_path):
     assert kolej.index("fokus na status") < len(kolej) - 1 - kolej[::-1].index("Wczytaj wylaczony")
 
 
+def test_koniec_odczytu_czeka_na_odblokowanie_ramki(srodowisko):
+    # 19.23 (trzeci test uzytkownika): Destroy() okna postepu PD_APP_MODAL jest
+    # odroczone do idle, a z nim zdjecie blokady ramki. Pierwsze okno po odczycie
+    # ("wykryto jezyk" albo podsumowanie) stalo na zablokowanej ramce i przy
+    # zamknieciu oddawalo fokus wylaczonej kontrolce (0x57).
+    import time
+    panel, _zapis = srodowisko
+    dalej = []
+    for nazwa in ("_skany_gotowe_dalej", "_skany_blad_dalej", "_obrazy_gotowe_dalej",
+                  "_obrazy_blad_dalej", "_zastepcze_koniec_dalej"):
+        setattr(panel, nazwa, lambda *a, nazwa=nazwa: dalej.append(nazwa))
+    ramka = panel.GetTopLevelParent()
+    ramka.Disable()                          # jak pod oknem postepu PD_APP_MODAL
+    panel._skany_gotowe("a.pdf", None, [], None, "", "")
+    panel._skany_blad("a.pdf", None, "blad")
+    panel._obrazy_gotowe("a.png", [], None, "", "")
+    panel._obrazy_blad("a.png", "blad")
+    panel._zastepcze_koniec("a.pdf", None, 0, None, "blad")
+    assert dalej == []                       # ramka zablokowana - nic nie rusza
+    ramka.Enable()
+    # Bez MainLoop `wx.Yield` nie obsluguje timerow (zmierzone) - pompa reczna.
+    petla = wx.GUIEventLoop()
+    koniec = time.time() + 2
+    while len(dalej) < 5 and time.time() < koniec:
+        while petla.Pending():
+            petla.Dispatch()
+        time.sleep(0.02)
+    assert sorted(dalej) == sorted(["_skany_gotowe_dalej", "_skany_blad_dalej",
+                                    "_obrazy_gotowe_dalej", "_obrazy_blad_dalej",
+                                    "_zastepcze_koniec_dalej"])
+
+
 # Uruchomienie jako skrypt — deleguje do pytesta (kanon v19.2.1).
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))

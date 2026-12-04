@@ -995,6 +995,11 @@ class PoliglotaPanel(wx.Panel):
         self._btn_load.Enable()
         if dlg:
             dlg.Destroy()
+        gui_wczytanie_pdf.po_odblokowaniu(self, self._zastepcze_koniec_dalej, file_name,
+                                          wynik_pdf, liczba_slow, mapa, tresc_bledu)
+
+    def _zastepcze_koniec_dalej(self, file_name: str, wynik_pdf: core_pdf.WynikPdf,
+                                liczba_slow: int, mapa: dict | None, tresc_bledu: str) -> None:
         if mapa is None:
             # Błąd nie kasuje wczytania: tekst idzie dalej ze znakami ■.
             gd.pokaz_tekst(self, t("poliglota.zastepcze_wynik_tytul"),
@@ -1281,6 +1286,11 @@ class PoliglotaPanel(wx.Panel):
         if not self:
             return
         self._zamknij_postep_skanow()
+        gui_wczytanie_pdf.po_odblokowaniu(self, self._obrazy_gotowe_dalej, file_name, wyniki,
+                                          blad, dokument, tekst_detekcji)
+
+    def _obrazy_gotowe_dalej(self, file_name: str, wyniki: list, blad: Exception | None,
+                             dokument: str, tekst_detekcji: str) -> None:
         podsumowanie = self._tekst_podsumowania_obrazow(wyniki, blad)
         if core_skany.podsumuj(wyniki).odczytane == 0:
             if not self._file_content.strip():
@@ -1304,6 +1314,9 @@ class PoliglotaPanel(wx.Panel):
         if not self:
             return
         self._zamknij_postep_skanow()
+        gui_wczytanie_pdf.po_odblokowaniu(self, self._obrazy_blad_dalej, file_name, tresc_bledu)
+
+    def _obrazy_blad_dalej(self, file_name: str, tresc_bledu: str) -> None:
         if not self._file_content.strip():
             # Plik-obraz albo .docx z samych obrazów (audyt F5): nie ma czego wczytać.
             self._file_content, self._file_ext = "", ""
@@ -1446,6 +1459,12 @@ class PoliglotaPanel(wx.Panel):
         if not self:
             return
         self._zamknij_postep_skanow()
+        gui_wczytanie_pdf.po_odblokowaniu(self, self._skany_gotowe_dalej, file_name, wynik_pdf,
+                                          wyniki, blad, dokument, tekst_detekcji)
+
+    def _skany_gotowe_dalej(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
+                            wyniki: list, blad: Exception | None, dokument: str,
+                            tekst_detekcji: str) -> None:
         podsumowanie = self._tekst_podsumowania_skanow(
             os.path.basename(file_name), wynik_pdf, wyniki, blad)
         if core_skany.podsumuj(wyniki).odczytane == 0:
@@ -1469,6 +1488,11 @@ class PoliglotaPanel(wx.Panel):
         if not self:
             return
         self._zamknij_postep_skanow()
+        gui_wczytanie_pdf.po_odblokowaniu(self, self._skany_blad_dalej, file_name, wynik_pdf,
+                                          tresc_bledu)
+
+    def _skany_blad_dalej(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
+                          tresc_bledu: str) -> None:
         gd.pokaz_tekst(self, t("poliglota.skan_blad_tytul"),
                        t("poliglota.skan_blad_tresc", tresc_bledu=tresc_bledu))
         if wynik_pdf is not None:

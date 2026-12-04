@@ -248,6 +248,9 @@ def test_wynik_czeka_na_odblokowanie_okna():
     try:
         wyniki = []
         w = gwp.WczytaniePdf(ramka, "x.pdf", lambda wynik, exc: wyniki.append(wynik))
+        assert gwp.po_odblokowaniu(ramka, wyniki.append, "od razu") is None
+        assert wyniki == ["od razu"]         # ramka wolna — bez czekania
+        wyniki.clear()
         ramka.Disable()                      # jak pod oknem postępu PD_APP_MODAL
         w._koniec("wynik", None)
         pompuj(0.3)
