@@ -1107,6 +1107,11 @@ class PoliglotaPanel(wx.Panel):
         self._lbl_file_status.SetName(status_msg)
         self._lbl_file_status.SetForegroundColour(wx.Colour(0, 128, 0))
 
+        # 19.23: fokus PRZED wyłączeniem. Fokus stał na „Wczytaj”, a okno
+        # „Plik wczytany” po zamknięciu oddaje go temu, co go miało — wyłączony
+        # przycisk dawał „'SetFocus' failed 0x57”, a na pole statusu fokus
+        # trafiał tylko przypadkiem (pierwszy element po upadku na ramkę).
+        self._lbl_file_status.SetFocus()
         self._txt_file.Disable()
         self._btn_browse.Disable()
         self._btn_load.Disable()

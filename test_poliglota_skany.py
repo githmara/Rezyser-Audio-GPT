@@ -431,6 +431,21 @@ def test_kontrolki_wlaczone_zanim_okno_postepu_zniknie(srodowisko):
     assert stan_przy_zamknieciu == [(True, True, True)]
 
 
+def test_fokus_na_statusie_zanim_wczytaj_zgasnie(srodowisko, tmp_path):
+    # 19.23 (drugi test uzytkownika): po wczytaniu "Wczytaj" gasl z fokusem,
+    # a okno "Plik wczytany" oddawalo fokus wylaczonemu przyciskowi (0x57).
+    panel, _zapis = srodowisko
+    kolej = []
+    panel._lbl_file_status.SetFocus = lambda: kolej.append("fokus na status")
+    gaszenie = panel._btn_load.Disable
+    panel._btn_load.Disable = lambda: (kolej.append("Wczytaj wylaczony"), gaszenie())
+    plik = tmp_path / "a.txt"
+    plik.write_text("Zwykły tekst do wczytania, całkiem polski.", encoding="utf-8")
+    _wczytaj(panel, plik)
+    assert "fokus na status" in kolej
+    assert kolej.index("fokus na status") < len(kolej) - 1 - kolej[::-1].index("Wczytaj wylaczony")
+
+
 # Uruchomienie jako skrypt — deleguje do pytesta (kanon v19.2.1).
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))
