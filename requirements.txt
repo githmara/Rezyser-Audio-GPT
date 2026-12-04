@@ -84,10 +84,10 @@ wxpython<4.4  # hold: 19.18.0
 # count_tokens, Anthropic.__init__ i 10 łapanych klas wyjątków identyczne
 # przed i po; żywe wywołania (tekst, structured outputs, myślenie dev) OK,
 # plus blok `document` ścieżki skanów (`core_skany`) na prawdziwym skanie.
-# 19.22.1 (patch, grupa B, zatrzymany build): 2.16.0 → 2.17.0 — te same 39
+# 19.23.0 (grupa B; zmierzone w niewydanym 19.22.1): 2.16.0 → 2.17.0 — te same 39
 # pozycji sygnatur identyczne przed i po; `zywe_wywolania.py rez_anthropic
 # rez_anthropic_myslenie` 2/2 OK (tekst, structured outputs, myślenie dev).
-anthropic<3  # hold: 19.22.1
+anthropic<3  # hold: 19.23.0
 # Most do Studio: wołamy `client.studio.projects.create/delete`
 # i `client.user.subscription.get` — dokładnie tę powierzchnię ten SDK
 # przemianowuje między wydaniami. 2.52 → 2.67 (15 minorów) przeszło bez zmian

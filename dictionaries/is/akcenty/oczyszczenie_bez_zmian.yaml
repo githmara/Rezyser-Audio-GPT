@@ -1,0 +1,18 @@
+# -----------------------------------------------------------------------------
+#  ÁN HREINSUNAR – AÐEINS MERKING TUNGUMÁLA
+# -----------------------------------------------------------------------------
+id: oczyszczenie_bez_zmian
+etykieta: "Engin (ÁN hreinsunar – aðeins merking tungumála)"
+opis: |
+  Beitir engum hreim og breytir textanum EKKI um einn staf: svigar, tölur,
+  stjörnur og greinarmerki haldast. Það greinir aðeins tungumál hverrar
+  málsgreinar (líka kafla á öðru tungumáli inni í málsgrein) og merkir það
+  í úttaksskránni, svo að skjálesarinn skipti um rödd. Notaðu það fyrir
+  texta sem á að haldast óbreyttur, til dæmis lestur skannaðs skjals.
+iso: is
+kategoria: oczyszczenie
+kolejnosc: 30
+czysc_tekst_tts: false
+normalizuj_liczby: false
+skleja_pojedyncze_litery: false
+zamiany: []

@@ -1,0 +1,20 @@
+# -----------------------------------------------------------------------------
+#  SANS NETTOYAGE – BALISAGE DES LANGUES UNIQUEMENT
+# -----------------------------------------------------------------------------
+id: oczyszczenie_bez_zmian
+etykieta: "Sans accent (SANS nettoyage – balisage des langues uniquement)"
+opis: |
+  N'applique aucun accent et ne modifie PAS le texte d'un seul caractère :
+  les parenthèses, les nombres, les astérisques et la ponctuation restent.
+  Il détecte seulement la langue de chaque paragraphe (y compris les
+  passages dans une autre langue à l'intérieur d'un paragraphe) et la
+  marque dans le fichier de résultat, pour que le lecteur d'écran change
+  de voix. À utiliser pour un texte qui doit rester intact, comme la
+  lecture d'un document numérisé.
+iso: fr
+kategoria: oczyszczenie
+kolejnosc: 30
+czysc_tekst_tts: false
+normalizuj_liczby: false
+skleja_pojedyncze_litery: false
+zamiany: []

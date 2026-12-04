@@ -814,6 +814,7 @@ _PODFOLDERY_JEZYKOWE: tuple[str, ...] = ("akcenty", "szyfry", "rezyser", "opowie
 _NARZEDZIA_AKCENTOW: frozenset[str] = frozenset({
     "oczyszczenie.yaml",
     "oczyszczenie_bez_liczb.yaml",
+    "oczyszczenie_bez_zmian.yaml",
     "naprawiacz_tagow.yaml",
 })
 
@@ -2150,10 +2151,17 @@ def _przetworz_rezyser(tekst: str, jezyk: str, cfg: dict, opcje: dict) -> str:
             wymus_jezyk=opcje.get("wymus_jezyk"))
         wyniki: list[str] = []
         zapisane: list[Segment] = []
+        # 19.23: `czysc_tekst_tts: false` (`oczyszczenie_bez_zmian.yaml`) =
+        # TA SAMA detekcja języków co oczyszczenie, ale tekst zostaje co do
+        # znaku. Odczyt skanu dawał „(фамилия): Шубина”, a oczyszczenie
+        # wycinało nawias jako didaskalia — zostawały same dwukropki; jedyną
+        # drogą do poprawnego `lang` bez przeróbki był naprawiacz, który zna
+        # tylko pismo i ręczny kod, więc dwa języki łacinki dostałyby jeden.
+        bez_zmian = not cfg.get("czysc_tekst_tts", True)
         for jez_seg, fragment, czy_przetwarzac in segmenty_in:
-            if not czy_przetwarzac:
+            if not czy_przetwarzac or bez_zmian:
                 wyniki.append(fragment)
-                zapisane.append((jez_seg, fragment, False))
+                zapisane.append((jez_seg, fragment, czy_przetwarzac))
                 continue
             # v19.17: pełny pre-pass paczki PRZED liczbami (jak w akcencie:
             # „2π" → „2 pi") — patrz `_prepass_dla_glosu`.
@@ -2601,6 +2609,7 @@ def kod_iso(tryb: str, jezyk: str, wariant: str, opcje: dict | None = None) -> s
 SLOWA_NAZW_DOMYSLNE = {
     "naprawiony":  "naprawiony",
     "oczyszczony": "oczyszczony",
+    "oznaczony":   "oznaczony",
     "akcent":      "akcent",
     "szyfr":       "szyfr",
 }
@@ -2644,6 +2653,8 @@ def sufiks_nazwy_pliku(
     klucze ``poliglota.filename_*`` w ``ui.yaml``, przekazywane w ``slowa``;
     bez ``slowa`` obowiązują polskie defaulty ``SLOWA_NAZW_DOMYSLNE``):
       * ``<oczyszczony>_<oryginał>``                  – oczyszczanie
+      * ``<oznaczony>_<oryginał>``                    – tylko oznaczenie języków
+        (oczyszczenie z ``czysc_tekst_tts: false``, od 19.23)
       * ``<oryginał>_<akcent>_<id akcentu>``          – akcent fonetyczny
       * ``<naprawiony>_<oryginał>_<iso>``             – naprawiacz tagów
         (przy kodach per akapit ``<iso>`` to zbiór użytych kodów, np.
@@ -2681,6 +2692,8 @@ def sufiks_nazwy_pliku(
         return f"{slowo('naprawiony')}_{oryginalna_nazwa}_{iso}"
 
     if kategoria == "oczyszczenie":
+        if not cfg.get("czysc_tekst_tts", True):      # 19.23: tylko oznaczenie języków
+            return f"{slowo('oznaczony')}_{oryginalna_nazwa}"
         return f"{slowo('oczyszczony')}_{oryginalna_nazwa}"
 
     if kategoria == "akcent":

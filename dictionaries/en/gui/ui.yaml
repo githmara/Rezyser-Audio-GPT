@@ -890,6 +890,7 @@ poliglota:
   # 18.8: localized output-filename segments (single word, no spaces)
   filename_naprawiony: "fixed"
   filename_oczyszczony: "cleaned"
+  filename_oznaczony:   "tagged"
   filename_akcent: "accent"
   filename_szyfr: "cipher"
   filename_tlumaczenie: "translation"

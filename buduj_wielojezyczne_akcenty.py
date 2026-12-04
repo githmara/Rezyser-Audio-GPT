@@ -119,10 +119,10 @@ DICT_DIR = ROOT / "dictionaries"
 KOD_ZRODLOWY = "pl"
 FOLDER = "akcenty"
 
-# Trzy narzędzia z `akcenty/` należą do brata od Poligloty (v18.18) — tu ich
+# Cztery narzędzia z `akcenty/` należą do brata od Poligloty (v18.18) — tu ich
 # nie tykamy. Zakres tego narzędzia to WYŁĄCZNIE akcenty fonetyczne.
 NARZEDZIA_AKCENTOW = ("oczyszczenie.yaml", "oczyszczenie_bez_liczb.yaml",
-                      "naprawiacz_tagow.yaml")
+                      "oczyszczenie_bez_zmian.yaml", "naprawiacz_tagow.yaml")
 
 TRYB_SILNIKA = "Rezyser"      # `core_poliglota._FOLDER_DLA_TRYBU["Rezyser"] == "akcenty"`
 

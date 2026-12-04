@@ -372,11 +372,14 @@ tresc:
     Isländisch (Gudrun — OneCore, eSpeak; Hinweis: Vocalizer besitzt diese Sprache nicht!)
     Italienisch (Alice / Luca — Vocalizer/Apple, Elsa — OneCore)
     Polnisch (Ewa in Vocalizer, Paulina in OneCore)
-    Sowie zwei Optionen zur Bereinigung ohne Akzent:
+    Sowie drei Optionen ohne Akzent:
     "Keiner (Bereinigung OHNE Zahlennormalisierung)"
     "Keiner (Bereinigung MIT Zahlennormalisierung)"
+    "Kein Akzent (OHNE Bereinigung – nur Sprachkennzeichnung)"
     Die Option mit Zahlennormalisierung wandelt Ziffern automatisch vor der Verarbeitung in ihre Wortschreibweise um (z. B. wird aus 15 "fünfzehn") — dadurch liest NVDA Zahlen flüssig vor, und wenn der Text einen erzwungenen Akzent hat, erhält auch die Zahl diesen Akzent, ohne jede Ausnahme.
     Sie fragen sich sicher, ob der Synthesizer solche normalisierten Zahlen je nach Kontext grammatikalisch beugen kann? Die Antwort lautet: nein. Und das ist ein bewusstes Feature. Wie allgemein bekannt: "die polnische Sprache ist schwer" — und ein Ausländer, der unsere Grammatik verstümmelt, verleiht dem gebrochenen Akzent nur zusätzliche Authentizität!
+
+    Die Option ohne Bereinigung (NEU in Version 19.23) verändert den Text um kein einziges Zeichen — Klammern, Zahlen, Sternchen und Satzzeichen bleiben stehen. Sie erkennt nur die Sprache jedes Absatzes, auch anderssprachige Einschübe innerhalb eines Absatzes, und kennzeichnet sie in der Ergebnisdatei, damit der Screenreader die Stimme wechselt; der Name des Ergebnisses beginnt mit "markiert_". Verwenden Sie sie für eine gespeicherte Lesung eines gescannten Dokuments: Die Bereinigung würde daraus die in Klammern stehenden Feldbezeichnungen entfernen. Anders als der Tag-Reparierer erkennt sie die Sprache selbst, Absatz für Absatz, statt der ganzen Datei einen eingegebenen Code zu geben.
 
     Tag-Reparierer (NEU in Version 9): Am Ende der Liste finden Sie eine zusätzliche Option — den Tag-Reparierer. Er wendet keine phonetischen Regeln oder Bereinigungen an. Er tut genau eines: Er fügt in die Datei den von Ihnen angegebenen ISO-Sprachcode ein — zweibuchstabig (z. B. "fi" für Finnisch, "en" für Englisch) oder mit einem Region- oder Schrift-Subtag (z. B. "pt-BR" für brasilianisches Portugiesisch, "zh-Hans" für vereinfachtes Chinesisch). Nützlich, wenn Sie bereits eine fertige Datei haben — z. B. zuvor vom KI-Übersetzer übersetzt — die aber aus irgendeinem Grund mit einem fehlerhaften oder fehlenden Sprach-Tag herauskam. Statt sie von Neuem zu übersetzen, starten Sie einfach den Reparierer mit dem richtigen ISO-Code, und nach kurzer Zeit haben Sie eine korrekte Datei.
 

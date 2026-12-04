@@ -1,0 +1,19 @@
+# -----------------------------------------------------------------------------
+#  ILMAN PUHDISTUSTA – VAIN KIELTEN MERKINTÄ
+# -----------------------------------------------------------------------------
+id: oczyszczenie_bez_zmian
+etykieta: "Ei mitään (ILMAN puhdistusta – vain kielten merkintä)"
+opis: |
+  Ei käytä aksenttia EIKÄ muuta tekstiä merkkiäkään: sulkeet, numerot,
+  tähdet ja välimerkit säilyvät. Tunnistaa vain jokaisen kappaleen kielen
+  (myös kappaleen sisällä olevat toisenkieliset jaksot) ja merkitsee sen
+  tulostiedostoon, jotta ruudunlukija vaihtaa ääntä. Käytä tekstille,
+  jonka on pysyttävä koskemattomana, esimerkiksi skannatun asiakirjan
+  lukemalle tekstille.
+iso: fi
+kategoria: oczyszczenie
+kolejnosc: 30
+czysc_tekst_tts: false
+normalizuj_liczby: false
+skleja_pojedyncze_litery: false
+zamiany: []

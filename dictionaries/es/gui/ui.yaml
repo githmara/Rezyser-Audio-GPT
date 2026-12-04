@@ -806,6 +806,7 @@ poliglota:
   # 18.8: segmentos localizados de nombres de archivos de salida (una palabra, sin espacios)
   filename_naprawiony: "reparado"
   filename_oczyszczony: "limpiado"
+  filename_oznaczony:   "marcado"
   filename_akcent: "acento"
   filename_szyfr: "cifrado"
   filename_tlumaczenie: "traducción"

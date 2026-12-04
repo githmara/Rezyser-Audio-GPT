@@ -1,0 +1,19 @@
+# -----------------------------------------------------------------------------
+#  SIN LIMPIEZA – SOLO MARCADO DE IDIOMAS
+# -----------------------------------------------------------------------------
+id: oczyszczenie_bez_zmian
+etykieta: "Sin acento (SIN limpieza – solo marcado de idiomas)"
+opis: |
+  No aplica ningún acento y NO cambia el texto ni en un solo carácter: los
+  paréntesis, números, asteriscos y signos de puntuación se mantienen. Solo
+  detecta el idioma de cada párrafo (también los fragmentos en otro idioma
+  dentro de un párrafo) y lo marca en el archivo de resultado, para que el
+  lector de pantalla cambie de voz. Úselo para un texto que debe quedar
+  intacto, como la lectura de un documento escaneado.
+iso: es
+kategoria: oczyszczenie
+kolejnosc: 30
+czysc_tekst_tts: false
+normalizuj_liczby: false
+skleja_pojedyncze_litery: false
+zamiany: []

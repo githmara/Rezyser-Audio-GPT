@@ -1246,6 +1246,7 @@ poliglota:
   # sanityzowane przez core_poliglota.bezpieczny_czlon_nazwy)
   filename_naprawiony:   "naprawiony"
   filename_oczyszczony:  "oczyszczony"
+  filename_oznaczony:    "oznaczony"
   filename_akcent:       "akcent"
   filename_szyfr:        "szyfr"
   filename_tlumaczenie:  "tłumaczenie"

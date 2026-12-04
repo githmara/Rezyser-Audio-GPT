@@ -1,0 +1,18 @@
+# -----------------------------------------------------------------------------
+#  BEZ CZYSZCZENIA – TYLKO OZNACZENIE JĘZYKÓW
+# -----------------------------------------------------------------------------
+id: oczyszczenie_bez_zmian
+etykieta: "Żaden (BEZ czyszczenia – tylko oznaczenie języków)"
+opis: |
+  Nie nakłada akcentu i NIE zmienia tekstu ani o znak: nawiasy, liczby,
+  gwiazdki i interpunkcja zostają. Rozpoznaje tylko język każdego akapitu
+  (także wtrącenia w innym języku wewnątrz akapitu) i oznacza go w pliku
+  wynikowym, żeby czytnik ekranu przełączał głos. Używaj dla tekstu, który
+  ma zostać nienaruszony, np. odczytu skanu dokumentu.
+iso: pl
+kategoria: oczyszczenie
+kolejnosc: 30
+czysc_tekst_tts: false
+normalizuj_liczby: false
+skleja_pojedyncze_litery: false
+zamiany: []

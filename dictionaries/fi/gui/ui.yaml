@@ -804,6 +804,7 @@ poliglota:
   # 18.8: tulostiedostojen nimien lokalisoidut osat (yksi sana, ei välilyöntejä)
   filename_naprawiony: "korjattu"
   filename_oczyszczony: "puhdistettu"
+  filename_oznaczony:   "merkitty"
   filename_akcent: "aksentti"
   filename_szyfr: "salaus"
   filename_tlumaczenie: "käännös"

@@ -5,8 +5,8 @@ buduj_wielojezyczne_poliglota.py — Batchowy autotłumacz REGUŁ POLIGLOTY (i18
 Piąty brat rodziny `buduj_wielojezyczne_*`: po interfejsie (`_ui.py`),
 dokumentacji (`_docs.py`), przepisach Reżysera (`_tryby.py`) i przepisach
 Opowieści (`_opowiesci.py`) bierze na siebie `dictionaries/pl/szyfry/*.yaml`
-oraz TRZY narzędzia z `dictionaries/pl/akcenty/` (`oczyszczenie`,
-`oczyszczenie_bez_liczb`, `naprawiacz_tagow`). Właściwe akcenty fonetyczne
+oraz CZTERY narzędzia z `dictionaries/pl/akcenty/` (`oczyszczenie`,
+`oczyszczenie_bez_liczb`, `oczyszczenie_bez_zmian`, `naprawiacz_tagow`). Właściwe akcenty fonetyczne
 (`akcenty/<jezyk>.yaml`, 72 pary = 9 paczek × 8 obcych akcentów) są POZA
 zakresem — to nie tłumaczenie, a wyprowadzenie reguły fonetycznej dla pary
 języków, i ma dostać własne narzędzie (etap 4 roadmapy).
@@ -117,12 +117,12 @@ DICT_DIR = ROOT / "dictionaries"
 
 KOD_ZRODLOWY = "pl"
 
-# Trzy narzędzia z `akcenty/` — jedyne pliki tego folderu, które są WSPÓLNE dla
+# Cztery narzędzia z `akcenty/` — jedyne pliki tego folderu, które są WSPÓLNE dla
 # wszystkich paczek (whitelista z reguły parytetu: `akcenty/` = N-1 akcentów
 # obcojęzycznych + te trzy). Akcent `akcenty/<jezyk>.yaml` to inny gatunek pliku
 # i inne narzędzie — patrz nagłówek modułu.
 NARZEDZIA_AKCENTOW = ("oczyszczenie.yaml", "oczyszczenie_bez_liczb.yaml",
-                      "naprawiacz_tagow.yaml")
+                      "oczyszczenie_bez_zmian.yaml", "naprawiacz_tagow.yaml")
 
 # Folder → whitelista nazw (None = wszystkie `*.yaml` z folderu paczki PL).
 ZAKRES: dict[str, tuple[str, ...] | None] = {

@@ -1022,9 +1022,26 @@ def szablon_oczyszczenie(id_pliku: str, etykieta: str,
     Zmienne między paczkami: tylko etykieta, opis i komentarze (natywne).
     """
     natywna_baza = _natywna_nazwa_jezyka(jezyk_bazowy)
-    # Heurystyka: oczyszczenie_bez_liczb wyłącza normalizację cyfr na słowa.
-    bez_liczb = "bez_liczb" in id_pliku
+    # Heurystyka: oczyszczenie_bez_liczb wyłącza normalizację cyfr na słowa,
+    # oczyszczenie_bez_zmian (19.23) wyłącza całe czyszczenie — zostaje samo
+    # oznaczenie języków, tekst nietknięty.
+    bez_zmian = "bez_zmian" in id_pliku
+    bez_liczb = bez_zmian or "bez_liczb" in id_pliku
     normalizuj_liczby = "false" if bez_liczb else "true"
+    czysc = "false" if bez_zmian else "true"
+    kolejnosc = 30 if bez_zmian else 20
+    if bez_zmian:
+        opis_wariantu = ("does NOT change the text at all (no cleaning, no number "
+                         "normalization) and only marks the language of each "
+                         "paragraph and in-paragraph passage, so the screen reader "
+                         "switches voices — for text that must stay intact, such "
+                         "as the reading of a scanned document")
+    else:
+        opis_wariantu = ("only runs TTS cleaning (removes parenthetical director's "
+                         "notes, asterisks, hashtags, dot runs) "
+                         + ("and turns digits into words" if not bez_liczb else
+                            "(WITHOUT number normalization — useful for books "
+                            "with many dates/numbers)"))
     return f"""# -----------------------------------------------------------------------------
 #  <FILL NATIVELY in {natywna_baza}: file header, e.g. for DE:
 #   „TEXTBEREINIGUNG MIT ZAHLENNORMALISIERUNG"; for IT: „PULIZIA DEL TESTO
@@ -1035,12 +1052,11 @@ id: {id_pliku}
 etykieta: "{etykieta}"
 opis: |
   <FILL NATIVELY in {natywna_baza}: 2-4 sentences explaining that this
-  „accent" applies no phonetics and only runs TTS cleaning (removes
-  parenthetical director's notes, asterisks, hashtags, dot runs) {"and turns digits into words" if not bez_liczb else "(WITHOUT number normalization — useful for books with many dates/numbers)"}.>
+  „accent" applies no phonetics and {opis_wariantu}.>
 iso: {jezyk_bazowy}
 kategoria: oczyszczenie
-kolejnosc: 20
-czysc_tekst_tts: true
+kolejnosc: {kolejnosc}
+czysc_tekst_tts: {czysc}
 normalizuj_liczby: {normalizuj_liczby}
 skleja_pojedyncze_litery: false
 # `zamiany:` stays empty in every shipped package. The engine cleans by
@@ -1072,9 +1088,11 @@ whatever your host provides). Task: adapt a
 - The structure of these files is IDENTICAL across all {ile_paczek} other
   deployed packs ({inne_paczki}); ONLY the label, description and YAML
   comments differ — all native.
-- Each pack ships two variants: `oczyszczenie.yaml` (with number
-  normalization) and `oczyszczenie_bez_liczb.yaml` (without — for books
-  with many dates, page numbers etc.).
+- Each pack ships three variants: `oczyszczenie.yaml` (with number
+  normalization), `oczyszczenie_bez_liczb.yaml` (without — for books
+  with many dates, page numbers etc.) and `oczyszczenie_bez_zmian.yaml`
+  (no cleaning at all — the text stays byte-for-byte intact and only the
+  language tags are added).
 
 # TASK
 Create the file `dictionaries/{jezyk_bazowy}/akcenty/{id_pliku}.yaml` —
@@ -1098,8 +1116,12 @@ a cleaning accent in the {natywna_baza} pack, GUI-visible label:
    - `oczyszczenie` (with number normalization): `czysc_tekst_tts: true`,
      `normalizuj_liczby: true`, `skleja_pojedyncze_litery: false`.
    - `oczyszczenie_bez_liczb`: as above but `normalizuj_liczby: false`.
+   - `oczyszczenie_bez_zmian`: `czysc_tekst_tts: false`,
+     `normalizuj_liczby: false`, `skleja_pojedyncze_litery: false`,
+     `kolejnosc: 30`.
 4. `zamiany: []` (empty list — this is not a phonetic accent).
-5. `kolejnosc: 20` (places it above the phonetic accents in the GUI).
+5. `kolejnosc: 20` (`30` for `oczyszczenie_bez_zmian`) — places it above
+   the phonetic accents in the GUI.
 
 # NATIVE-LANGUAGE REQUIREMENTS
 `etykieta`, `opis`, the file header, the YAML comments — everything in

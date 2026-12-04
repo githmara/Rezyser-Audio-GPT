@@ -1,0 +1,19 @@
+# -----------------------------------------------------------------------------
+#  SENZA PULIZIA – SOLO MARCATURA DELLE LINGUE
+# -----------------------------------------------------------------------------
+id: oczyszczenie_bez_zmian
+etykieta: "Nessuno (SENZA pulizia – solo marcatura delle lingue)"
+opis: |
+  Non applica alcun accento e NON modifica il testo di un solo carattere:
+  parentesi, numeri, asterischi e punteggiatura restano. Rileva soltanto la
+  lingua di ogni paragrafo (anche i passaggi in un'altra lingua all'interno
+  di un paragrafo) e la marca nel file di risultato, così che lo screen
+  reader cambi voce. Da usare per un testo che deve restare intatto, come
+  la lettura di un documento scansionato.
+iso: it
+kategoria: oczyszczenie
+kolejnosc: 30
+czysc_tekst_tts: false
+normalizuj_liczby: false
+skleja_pojedyncze_litery: false
+zamiany: []

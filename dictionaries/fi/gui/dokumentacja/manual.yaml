@@ -372,11 +372,14 @@ tresc:
     Islanti (Gudrun — OneCore, eSpeak; huomio: Vocalizerilla ei ole tätä kieltä!)
     Italia (Alice / Luca — Vocalizer/Apple, Elsa — OneCore)
     Puola (Ewa — Vocalizer/Apple, Paulina — OneCore)
-    Sekä kaksi puhdistusvaihtoehtoa ilman aksenttia:
+    Sekä kolme vaihtoehtoa ilman aksenttia:
     "Ei mitään (Puhdistus ILMAN lukujen normalisointia)"
     "Ei mitään (Puhdistus lukujen normalisoinnilla)"
+    "Ei mitään (ILMAN puhdistusta – vain kielten merkintä)"
     Vaihtoehto lukujen normalisoinnilla muuttaa automaattisesti numerot niiden sanalliseen muotoon (esim. 15 muuttuu muotoon "viisitoista") ennen käsittelyä — näin NVDA lukee luvut sujuvasti, ja jos tekstillä on pakotettu aksentti, myös luku saa sen, ilman poikkeuksia.
     Kysyttekö varmasti, osaako syntetisaattori taivuttaa näin normalisoituja lukuja kontekstin mukaan? Vastaus kuuluu: ei. Ja tämä on tarkoituksellinen ominaisuus. Kuten yleisesti tiedetään: "puolan kieli olla vaikea" — ja ulkomaalainen, joka runtelee kielioppiamme, vain lisää aitoutta katkonaiseen aksenttiin!
+
+    Vaihtoehto ilman puhdistusta (UUTTA versiossa 19.23) ei muuta tekstistä merkkiäkään — sulkeet, numerot, tähdet ja välimerkit pysyvät paikallaan. Se tunnistaa vain jokaisen kappaleen kielen, myös kappaleen sisällä olevat toisenkieliset jaksot, ja merkitsee sen tulostiedostoon, jotta ruudunlukija vaihtaa ääntä; tuloksen nimi alkaa sanalla "merkitty_". Käytä sitä tallennettuun skannatun asiakirjan lukemaan: puhdistus poistaisi siitä sulkeisiin kirjoitetut kenttien nimet. Toisin kuin Tagien Korjaaja, se tunnistaa kielen itse, kappale kappaleelta, eikä anna koko tiedostolle yhtä kirjoittamaasi koodia.
 
     Tagien Korjaaja (UUTTA versiossa 9): Listan lopusta löydät lisävaihtoehdon — Tagien Korjaaja. Se ei sovella mitään foneettisia sääntöjä eikä puhdistusta. Se tekee yhden asian: se lisää tiedostoon antamasi ISO-kielikoodin — kaksikirjaimisen (esim. "fi" suomelle, "en" englannille) tai alueen tai kirjoitusjärjestelmän alitagilla varustetun (esim. "pt-BR" brasilianportugalille, "zh-Hans" yksinkertaistetulle kiinalle). Se on hyödyllinen, kun sinulla on jo valmis tiedosto — esim. aiemmin Tekoälykääntäjän kääntämä — mutta jostain syystä siinä on virheellinen tai puuttuva kielitagi. Sen sijaan, että kääntäisit sen uudelleen, käynnistät vain Korjaajan oikealla ISO-koodilla ja hetken kuluttua sinulla on korjattu tiedosto.
 

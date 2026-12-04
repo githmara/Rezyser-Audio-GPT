@@ -424,11 +424,14 @@ tresc:
     Islandzki (Gudrun — OneCore, eSpeak; uwaga: Vocalizer nie posiada tego języka!)
     Włoski (Alice / Luca — Vocalizer/Apple, Elsa — OneCore)
     Fiński (Satu / Mikko — Vocalizer/Apple, Heidi — OneCore)
-    A także dwie opcje czyszczenia bez akcentu:
+    A także trzy opcje bez akcentu:
     "Żaden (Czyszczenie BEZ normalizacji liczb)"
     "Żaden (Czyszczenie Z normalizacją liczb)"
+    "Żaden (BEZ czyszczenia – tylko oznaczenie języków)"
     Opcja z normalizacją liczb automatycznie zamienia cyfry na ich słowny zapis (np. 15 staje się "piętnaście") przed przetworzeniem — dzięki temu NVDA czyta liczby płynnie, a jeśli tekst ma wymuszony akcent, liczba też go dostanie, bez żadnych wyjątków.
     Zapytacie pewnie, czy syntezator będzie umiał odmieniać tak znormalizowane liczby w zależności od kontekstu? Odpowiedź brzmi: nie. I jest to celowy feature. Jak powszechnie wiadomo: "język polski być trudny" — a obcokrajowiec kaleczący naszą gramatykę tylko dodaje autentyczności łamanemu akcentowi!
+
+    Opcja bez czyszczenia (NOWOŚĆ w wersji 19.23) nie zmienia w tekście ani znaku — nawiasy, liczby, gwiazdki i interpunkcja zostają na miejscu. Rozpoznaje tylko język każdego akapitu, także wtrąceń w innym języku wewnątrz akapitu, i oznacza go w pliku wynikowym, żeby czytnik ekranu przełączał głos; nazwa wyniku zaczyna się od "oznaczony_". Używaj jej dla zapisanego odczytu skanu dokumentu: czyszczenie usunęłoby z niego opisy rubryk zapisane w nawiasach. W przeciwieństwie do Naprawiacza Tagów język rozpoznaje sama, akapit po akapicie, zamiast nadawać całemu plikowi jeden podany kod.
 
     Naprawiacz Tagów (NOWOŚĆ w wersji 9): Na końcu listy znajdziesz dodatkową opcję — Naprawiacz Tagów. Nie stosuje żadnych reguł fonetycznych ani czyszczenia. Robi jedną rzecz: wstrzykuje do pliku podany przez Ciebie kod języka ISO — dwuliterowy (np. "fi" dla fińskiego, "en" dla angielskiego) albo z podtagiem regionu czy pisma (np. "pt-BR" dla portugalskiego brazylijskiego, "zh-Hans" dla chińskiego uproszczonego). Przydaje się, gdy masz już gotowy plik — np. przetłumaczony wcześniej przez Tłumacza AI — ale z jakiegoś powodu wyszedł z błędnym albo brakującym tagiem językowym. Zamiast tłumaczyć go od nowa, po prostu uruchamiasz Naprawiacz z właściwym kodem ISO i po chwili masz poprawny plik.
 

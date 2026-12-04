@@ -487,7 +487,8 @@ example with the {nazwa_natywna} engine, so the Polish pair would be reported as
 _PROMPT_CORE_LITERALY = """\
 ### Filenames, folders, placeholders and voice names — KEEP 1:1
 Polish filenames (angielski.yaml, cezar.yaml, podstawy.yaml, finski.yaml, islandzki.yaml,
-naprawiacz_tagow.yaml, oczyszczenie.yaml, oczyszczenie_bez_liczb.yaml, rosyjski.yaml,
+naprawiacz_tagow.yaml, oczyszczenie.yaml, oczyszczenie_bez_liczb.yaml,
+oczyszczenie_bez_zmian.yaml, rosyjski.yaml,
 wloski.yaml, niemiecki.yaml, francuski.yaml, hiszpanski.yaml, polski.yaml) are PHYSICAL
 filenames in the package — keep them verbatim, do NOT translate.
 
@@ -2175,7 +2176,7 @@ def nazwy_operacji_pl(bwa: Any) -> dict[str, tuple[str, str]]:
 
     Źródłem nazw jest `etykieta` reguły (człon przed nawiasem, rozbity po „/" —
     „Zepsuty Telefon / Wężowy dialekt" to dwie nazwy jednego szyfru) plus sam
-    `id`. Trzy narzędzia z `akcenty/` pomijamy: nie są akcentami fonetycznymi
+    `id`. Cztery narzędzia z `akcenty/` pomijamy: nie są akcentami fonetycznymi
     i nie mają czego obiecywać w prozie.
     """
     nazwy: dict[str, tuple[str, str]] = {}

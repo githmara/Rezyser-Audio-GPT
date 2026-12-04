@@ -1,0 +1,19 @@
+# -----------------------------------------------------------------------------
+#  NO CLEANING – LANGUAGE TAGGING ONLY
+# -----------------------------------------------------------------------------
+id: oczyszczenie_bez_zmian
+etykieta: "None (NO cleaning – language tagging only)"
+opis: |
+  Applies no accent and does NOT change the text by a single character:
+  brackets, numbers, asterisks and punctuation stay. It only detects the
+  language of each paragraph (including passages in another language
+  inside a paragraph) and marks it in the output file, so the screen
+  reader switches voices. Use it for text that must stay intact, such as
+  the reading of a scanned document.
+iso: en
+kategoria: oczyszczenie
+kolejnosc: 30
+czysc_tekst_tts: false
+normalizuj_liczby: false
+skleja_pojedyncze_litery: false
+zamiany: []

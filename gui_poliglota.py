@@ -2060,6 +2060,7 @@ class PoliglotaPanel(wx.Panel):
         slowa_nazw = {
             "naprawiony":  t("poliglota.filename_naprawiony"),
             "oczyszczony": t("poliglota.filename_oczyszczony"),
+            "oznaczony":   t("poliglota.filename_oznaczony"),
             "akcent":      t("poliglota.filename_akcent"),
             "szyfr":       t("poliglota.filename_szyfr"),
         }

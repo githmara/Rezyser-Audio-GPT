@@ -164,7 +164,7 @@ def test_narzedzia_to_zamkniety_zbior():
     assert mrk.narzedzia_brakujace("nie_ma_takiej", "naprawiacz") == \
         ["naprawiacz_tagow"]
     assert mrk.narzedzia_brakujace("nie_ma_takiej", "oczyszczenie") == \
-        ["oczyszczenie", "oczyszczenie_bez_liczb"]
+        ["oczyszczenie", "oczyszczenie_bez_liczb", "oczyszczenie_bez_zmian"]
 
 
 def test_zero_zastrzezen_na_realnej_zawartosci():

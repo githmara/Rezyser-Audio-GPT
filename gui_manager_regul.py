@@ -1322,9 +1322,10 @@ class KreatorNowejRegulyDialog(wx.Dialog):
         self._txt_id = wx.TextCtrl(self, name=t("manager.kreator_id_name"))
         self._txt_id.SetHint(t("manager.kreator_id_hint"))
         # Drugi widget w tym samym wierszu: dla narzędzi Poligloty nazwa nie
-        # jest tekstem, a WYBOREM z zamkniętej trójki (`oczyszczenie`,
-        # `oczyszczenie_bez_liczb`, `naprawiacz_tagow`) — silnik szuka ich po
-        # nazwie, więc czwarta z klawiatury byłaby nazwą, której nikt nie czyta.
+        # jest tekstem, a WYBOREM z zamkniętej czwórki (`oczyszczenie`,
+        # `oczyszczenie_bez_liczb`, `oczyszczenie_bez_zmian`, `naprawiacz_tagow`)
+        # — silnik szuka ich po nazwie, więc piąta z klawiatury byłaby nazwą,
+        # której nikt nie czyta.
         # `name=` jest tu obowiązkowe: gdy ComboBox jest widoczny, poprzedni
         # element listy dzieci (ukryty `_txt_id`) nie dostarczy czytnikowi
         # etykiety, więc nazwa dostępnościowa musi być własna.

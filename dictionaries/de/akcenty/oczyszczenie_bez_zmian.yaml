@@ -1,0 +1,19 @@
+# -----------------------------------------------------------------------------
+#  OHNE BEREINIGUNG – NUR SPRACHKENNZEICHNUNG
+# -----------------------------------------------------------------------------
+id: oczyszczenie_bez_zmian
+etykieta: "Kein Akzent (OHNE Bereinigung – nur Sprachkennzeichnung)"
+opis: |
+  Wendet keinen Akzent an und verändert den Text um KEIN einziges Zeichen:
+  Klammern, Zahlen, Sternchen und Satzzeichen bleiben erhalten. Es erkennt
+  nur die Sprache jedes Absatzes (auch anderssprachige Einschübe innerhalb
+  eines Absatzes) und kennzeichnet sie in der Ergebnisdatei, damit der
+  Screenreader die Stimme wechselt. Für Text, der unverändert bleiben muss,
+  etwa die Lesung eines gescannten Dokuments.
+iso: de
+kategoria: oczyszczenie
+kolejnosc: 30
+czysc_tekst_tts: false
+normalizuj_liczby: false
+skleja_pojedyncze_litery: false
+zamiany: []

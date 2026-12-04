@@ -140,6 +140,43 @@ def test_niedomkniety_title_w_tekscie_nie_wylacza_podzialu():
     assert '<span lang="pl">ochrona prawna</span>' in wynik
 
 
+def test_oczyszczenie_bez_zmian_nie_rusza_tekstu():
+    # 19.23: odczyt skanu po "oczyszczeniu" tracil podpisy rubryk w nawiasach
+    # (czyszczenie TTS usuwa didaskalia) i zamienial liczby na slowa.
+    zrodlo = ("(фамилия): Шубина *\n\n"
+              "(дата рождения): 30 января 1967 г. — Urząd Stanu Cywilnego w Krakowie, akt nr 1234/2019\n\n"
+              "określenie prawne... #tag")
+    opcje = {}
+    wynik = cp.przetworz(zrodlo, "Rezyser", "pl", "oczyszczenie_bez_zmian", opcje)
+    bez_spanow = cp.re.sub(r"</?span[^>]*>", "", wynik)
+    assert bez_spanow == zrodlo                             # ani znaku zmiany
+    # akapit mieszany: dluzszy odcinek wyznacza glos akapitu, krotszy dostaje span
+    assert '<span lang="ru">(дата рождения): 30 января 1967 г. —</span>' in wynik
+    tekstowe = [s for s in opcje["_segmenty_wynikowe"] if s[2]]
+    assert [s[0] for s in tekstowe] == ["ru", "pl", "pl"]
+
+
+def test_oczyszczenie_bez_zmian_html_zostaje_nietkniety():
+    html = ('<!DOCTYPE html>\n<html lang="ru"><head><meta charset="utf-8"/>'
+            "<title>Свид. о закл. брака_zmienione</title></head>"
+            "<body><p>(фамилия): Шубина</p>"
+            "<p>określenie (podpis): 12 stron</p></body></html>")
+    wynik = cp.przetworz(html, "Rezyser", "pl", "oczyszczenie_bez_zmian", {})
+    assert "<p>(фамилия): Шубина</p>" in wynik
+    assert "określenie (podpis): 12 stron" in wynik
+    tytul = wynik[wynik.index("<title>"):wynik.index("</title>")]
+    assert "<span" not in tytul
+
+
+@pytest.mark.parametrize("wariant, prefiks", [
+    ("oczyszczenie_bez_zmian", "oznaczony_"),
+    ("oczyszczenie", "oczyszczony_"),
+    ("oczyszczenie_bez_liczb", "oczyszczony_"),
+])
+def test_nazwa_pliku_wariantu_oczyszczenia(wariant, prefiks):
+    assert cp.sufiks_nazwy_pliku("Rezyser", "pl", wariant, "skan") == prefiks + "skan"
+
+
 def test_kawalki_spanow_linia_w_calosci_w_spanie():
     assert cp._kawalki_spanow('  <span lang="pl">sąd</span> ') == [("pl", "  sąd ")]
     assert cp._kawalki_spanow("bez znacznikow") is None

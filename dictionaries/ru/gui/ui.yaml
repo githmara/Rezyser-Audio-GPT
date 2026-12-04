@@ -806,6 +806,7 @@ poliglota:
   # 18.8: локализованные части имён выходных файлов (одно слово, без пробелов)
   filename_naprawiony: "исправленный"
   filename_oczyszczony: "очищенный"
+  filename_oznaczony:   "размеченный"
   filename_akcent: "акцент"
   filename_szyfr: "шифр"
   filename_tlumaczenie: "перевод"

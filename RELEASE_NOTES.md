@@ -4,9 +4,27 @@ Release entries in reverse-chronological order. The section of a version is copi
 
 ---
 
-## 19.22.1 — patch release
+## 19.23.0 — minor release
 
 ### What's new
+
+**Language tagging without cleaning.** The accent list has a new
+accent-free option, "None (NO cleaning – language tagging only)". It does
+not change a single character of the text: brackets, numbers, asterisks and
+punctuation stay where they are. It only detects the language of each
+paragraph, including passages in another language inside a paragraph, and
+marks it in the output file, so the screen reader switches voices. Until
+now correct language tags needed one of the cleaning options, which remove
+parenthetical asides, and on a scan reading those are the field labels; the
+Tag Fixer gives the whole file one code you type. The output name starts
+with "tagged_" (localized in each language). The option exists in all nine
+language packs, and the Rule Manager knows it as the third cleaning tool.
+
+**The progress window speaks the interface language.** The Cancel button
+and the time labels of progress windows (for example during a scan
+reading) came from wxWidgets in English. They now come from the language
+pack like every other label, also for Icelandic, for which wxWidgets has no
+translation of its own.
 
 **Field labels of official documents now stand before their entries.**
 On a real Russian marriage certificate 19.22.0 copied the page in its
@@ -26,6 +44,8 @@ a stamp's text is no longer nested in a second italic element.
 language split could put an HTML language tag into the document title, and
 the browser showed it literally in the window title. The title is now kept
 in one language.
+
+**Under the hood.** The Anthropic SDK moves from 2.16.0 to 2.17.0.
 
 ### Planned or deferred
 

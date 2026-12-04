@@ -374,11 +374,14 @@ tresc:
     Islandese (Gudrun — OneCore, eSpeak; attenzione: Vocalizer non possiede questa lingua!)
     Polacco (Ewa — Vocalizer, Paulina — OneCore)
     Finlandese (Satu / Mikko — Vocalizer/Apple, Heidi — OneCore)
-    E anche due opzioni di pulizia senza accento:
+    E anche tre opzioni senza accento:
     "Nessuno (Pulizia SENZA normalizzazione dei numeri)"
     "Nessuno (Pulizia CON normalizzazione dei numeri)"
+    "Nessuno (SENZA pulizia – solo marcatura delle lingue)"
     L'opzione con normalizzazione dei numeri converte automaticamente le cifre nella loro forma scritta a parole (ad es. 15 diventa "quindici") prima dell'elaborazione — grazie a ciò NVDA legge i numeri in modo fluido, e se il testo ha un accento forzato, anche il numero lo riceverà, senza alcuna eccezione.
     Vi chiederete probabilmente se il sintetizzatore saprà declinare tali numeri normalizzati in base al contesto? La risposta è: no. Ed è una funzionalità intenzionale. Come è risaputo: "la lingua polacca è difficile" — e uno straniero che storpia la nostra grammatica non fa che aggiungere autenticità all'accento marcato!
+
+    L'opzione senza pulizia (NOVITÀ nella versione 19.23) non modifica un solo carattere del testo: parentesi, numeri, asterischi e punteggiatura restano al loro posto. Rileva soltanto la lingua di ogni paragrafo, anche i passaggi in un'altra lingua all'interno di un paragrafo, e la marca nel file di risultato, così che lo screen reader cambi voce; il nome del risultato inizia con "marcato_". Usala per una lettura salvata di un documento scansionato: la pulizia ne toglierebbe le etichette dei campi scritte tra parentesi. A differenza del Riparatore di Tag, rileva la lingua da sola, paragrafo per paragrafo, invece di dare a tutto il file un unico codice digitato da te.
 
     Riparatore di Tag (NOVITÀ nella versione 9): Alla fine dell'elenco troverai un'opzione aggiuntiva — Riparatore di Tag. Non applica alcuna regola fonetica né di pulizia. Fa una sola cosa: inietta nel file il codice della lingua ISO che indichi — di due lettere (ad es. "fi" per il finlandese, "en" per l'inglese) oppure con un sottotag di regione o scrittura (ad es. "pt-BR" per il portoghese brasiliano, "zh-Hans" per il cinese semplificato). Utile quando hai già un file pronto — ad esempio tradotto in precedenza dal Traduttore AI — ma per qualche motivo è uscito con un tag della lingua errato o mancante. Invece di tradurlo di nuovo, avvii semplicemente il Riparatore con il codice ISO corretto e in un attimo hai un file corretto.
 

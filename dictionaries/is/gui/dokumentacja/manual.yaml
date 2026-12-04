@@ -372,11 +372,14 @@ tresc:
     Pólska (Ewa í Vocalizer, Paulina í OneCore)
     Ítalska (Alice / Luca — Vocalizer/Apple, Elsa — OneCore)
     Finnska (Satu / Mikko — Vocalizer/Apple, Heidi — OneCore)
-    Og einnig tveir hreinsunarvalkostir án hreims:
+    Og einnig þrír valkostir án hreims:
     „Enginn (Hreinsun ÁN normalíseringar talna)"
     „Enginn (Hreinsun MEÐ normalíseringu talna)"
+    „Engin (ÁN hreinsunar – aðeins merking tungumála)"
     Valkosturinn með normalíseringu talna breytir sjálfkrafa tölustöfum í orð þeirra (t.d. verður 15 að „fimmtán") áður en unnið er úr textanum — þannig les NVDA tölur mjúklega, og ef textinn hefur þvingaðan hreim, fær talan hann líka, án nokkurra undantekninga.
     Þið spyrjið eflaust hvort talgervillinn geti beygt svona normalíseraðar tölur eftir samhengi? Svarið er: nei. Og það er meðvituð eiginleiki. Eins og alkunna er: „pólska er erfitt tungumál" — og útlendingur sem meiðir málfræði okkar bætir aðeins við trúverðugleika brotna hreimsins!
+
+    Valkosturinn án hreinsunar (NÝTT í útgáfu 19.23) breytir textanum ekki um einn staf — svigar, tölur, stjörnur og greinarmerki haldast á sínum stað. Hann greinir aðeins tungumál hverrar málsgreinar, líka kafla á öðru tungumáli inni í málsgrein, og merkir það í úttaksskránni svo að skjálesarinn skipti um rödd; heiti úttaksins byrjar á „merkt_". Notaðu hann fyrir vistaðan lestur skannaðs skjals: hreinsun myndi fjarlægja úr honum heiti reita sem skrifuð eru í svigum. Ólíkt Tagaviðgerðarmanninum greinir hann tungumálið sjálfur, málsgrein fyrir málsgrein, í stað þess að gefa allri skránni einn kóða sem þú slóst inn.
 
     Tagaviðgerðarmaður (NÝTT í útgáfu 9): Neðst á listanum finnur þú aukavalkost — Tagaviðgerðarmaður. Beitir engum hljóðfræðilegum reglum né hreinsun. Gerir eitt: sprautar inn í skrána ISO tungumálskóða sem þú gefur upp — tveggja stafa (t.d. „fi" fyrir finnsku, „en" fyrir ensku) eða með undirtagi fyrir svæði eða letur (t.d. „pt-BR" fyrir brasilíska portúgölsku, „zh-Hans" fyrir einfaldaða kínversku). Kemur að gagni þegar þú átt þegar tilbúna skrá — t.d. þýdda áður af Þýðanda gervigreindar — en hún kom af einhverjum ástæðum út með rangt eða vantandi tungumálstag. Í stað þess að þýða hana aftur frá grunni, keyrir þú einfaldlega Viðgerðarmanninn með rétta ISO kóðanum og eftir smástund hefur þú rétta skrá.
 

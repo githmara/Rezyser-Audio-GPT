@@ -806,6 +806,7 @@ poliglota:
   # 18.8: staðfærðir hlutar úttaksskráarnafna (eitt orð, engin bil)
   filename_naprawiony: "lagfært"
   filename_oczyszczony: "hreinsað"
+  filename_oznaczony:   "merkt"
   filename_akcent: "áhersla"
   filename_szyfr: "dulkóðun"
   filename_tlumaczenie: "þýðing"
