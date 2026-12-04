@@ -73,6 +73,8 @@ main:
     pomoc_manual: "Käyttö&ohje\tF1"
     pomoc_tales: 'Tarina&tila — opas'
     pomoc_dictionaries: '&Sanakirjat — aksentit, salaukset, AI-tilat'
+    dziennik_diag: "&Vianmääritysloki"
+    dziennik_pokaz: "&Näytä lokitiedosto"
   menu_status:
     strona_glowna: "Palaa aloitusnäyttöön, jossa on työkalujen kuvaus ja järjestelmän tarkistus"
     rezyser: "Avaa Ohjausmoduuli – kirjoita käsikirjoituksia ja proosaa AI:n avulla"
@@ -86,6 +88,8 @@ main:
     pomoc_manual: 'Avaa pääkäyttöohjeen (docs/manual käyttöliittymän kielellä)'
     pomoc_tales: 'Avaa tarinatilan oppaan (docs/tales käyttöliittymän kielellä)'
     pomoc_dictionaries: 'Avaa aksenttien, salausten ja AI-tilojen kuvauksen (docs/dictionaries käyttöliittymän kielellä) — tarkoitettu lingvisteille ilman Pythonia'
+    dziennik_diag: "Kirjoittaa tiedostoon diagnostyka.txt kohdistuksen, ikkunat ja ohjelman vaiheet — liitä se virheilmoitukseen. Asiakirjojen sisältöä ja tiedostonimiä ei kirjoiteta koskaan."
+    dziennik_pokaz: "Avaa kansion, jossa diagnostyka.txt on, jotta voit liittää sen ilmoitukseen"
   btn:
     rezyser: "🎬  &Ohjaaja"
     poliglota: "🌍  &Polyglootti"
@@ -118,6 +122,23 @@ main:
   pomoc:
     blad_tytul: 'Dokumentaatiotiedosto puuttuu'
     brak_pliku: 'Tiedostoa {sciezka} ei ole sovelluksen paketissa. Ilmoita virheestä GitHub-repositoriossa — oikein rakennetussa paketissa docs/ kansio sisältää manual / tales / dictionaries jokaisella tuetulla kielellä.'
+  dziennik:
+    tytul: "Vianmääritysloki"
+    wlaczony: |-
+      Täysi vianmääritysloki on käytössä, ja se pysyy käytössä myös uudelleenkäynnistyksen jälkeen, kunnes poistat sen käytöstä Ohje-valikosta.
+
+      Toista ongelma nyt, valitse sitten Ohje → Näytä lokitiedosto ja liitä diagnostyka.txt GitHub-ilmoitukseesi.
+
+      Loki tallentaa vain ohjelman kulun: kohdistuksen, ikkunoiden avaamisen ja sulkemisen, painetut painikkeet ja järjestelmän ilmoitukset. Se ei koskaan tallenna asiakirjojen sisältöä, kenttien arvoja eikä tiedostonimiä.
+    pusty: |-
+      Loki on vielä tyhjä — tässä istunnossa ei ole tallennettu yhtään ilmoitusta.
+
+      Ota täysi loki käyttöön Ohje-valikosta, toista ongelma ja yritä uudelleen.
+    blad_folderu: |-
+      Lokin kansiota ei voitu avata:
+      {sciezka}
+
+      {tresc_bledu}
 home:
   panel_name: "Aloituspaneeli – Etusivu"
   welcome_text: |-

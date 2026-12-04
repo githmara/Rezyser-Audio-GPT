@@ -73,6 +73,8 @@ main:
     pomoc_manual: "&Manual de usuario\tF1"
     pomoc_tales: 'Modo de &Narración — guía'
     pomoc_dictionaries: '&Diccionarios — acentos, cifrados, modos de IA'
+    dziennik_diag: "&Registro de diagnóstico"
+    dziennik_pokaz: "Mostrar &archivo de registro"
   menu_status:
     strona_glowna: "Regresa a la pantalla de inicio con la descripción de herramientas y System Check"
     rezyser: "Abre el módulo de Dirección – escritura de guiones y prosa con IA"
@@ -86,6 +88,8 @@ main:
     pomoc_manual: 'Abre el manual principal (docs/manual en el idioma de la interfaz)'
     pomoc_tales: 'Abre la guía del modo de Narración (docs/tales en el idioma de la interfaz)'
     pomoc_dictionaries: 'Abre la descripción de acentos, cifrados y modos de IA (docs/dictionaries en el idioma de la interfaz) — destinado a lingüistas sin Python'
+    dziennik_diag: "Escribe en diagnostyka.txt el foco, las ventanas y los pasos del programa: adjúntelo a un informe de error. Nunca escribe el contenido de los documentos ni los nombres de archivo."
+    dziennik_pokaz: "Abre la carpeta que contiene diagnostyka.txt para que pueda adjuntarlo a un informe"
   btn:
     rezyser: "🎬  &Director"
     poliglota: "🌍  &Políglota"
@@ -118,6 +122,23 @@ main:
   pomoc:
     blad_tytul: 'Archivo de documentación ausente'
     brak_pliku: 'El archivo {sciezka} no existe en el paquete de la aplicación. Reporta un error en el repositorio de GitHub — en un paquete correctamente construido, la carpeta docs/ contiene manual / tales / dictionaries en cada idioma compatible.'
+  dziennik:
+    tytul: "Registro de diagnóstico"
+    wlaczony: |-
+      El registro de diagnóstico completo está activado y seguirá activado después de reiniciar, hasta que lo desactive en el menú Ayuda.
+
+      Reproduzca ahora el problema, luego elija Ayuda → Mostrar archivo de registro y adjunte diagnostyka.txt a su incidencia en GitHub.
+
+      El registro solo anota cómo funciona el programa: el foco, la apertura y el cierre de ventanas, los botones pulsados y los mensajes del sistema. Nunca anota el contenido de los documentos, los valores de los campos ni los nombres de archivo.
+    pusty: |-
+      El registro todavía está vacío: en esta sesión no se ha anotado ningún mensaje.
+
+      Active el registro completo en el menú Ayuda, reproduzca el problema e inténtelo de nuevo.
+    blad_folderu: |-
+      No se pudo abrir la carpeta del registro:
+      {sciezka}
+
+      {tresc_bledu}
 home:
   panel_name: "Panel de inicio – Página principal"
   welcome_text: |-

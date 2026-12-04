@@ -24,6 +24,7 @@ import core_elevenlabs
 import core_llm
 import core_poliglota
 import core_updater
+import dziennik_diagnostyczny
 import gui_diagnostyka
 import i18n
 import wx_napisy
@@ -50,6 +51,9 @@ ID_EXIT            = wx.NewIdRef()
 ID_HELP_MANUAL       = wx.NewIdRef()
 ID_HELP_TALES        = wx.NewIdRef()
 ID_HELP_DICTIONARIES = wx.NewIdRef()
+# 19.23: pełny dziennik diagnostyczny (przełącznik) i folder z jego plikiem.
+ID_DZIENNIK_DIAG     = wx.NewIdRef()
+ID_DZIENNIK_POKAZ    = wx.NewIdRef()
 
 
 # ---------------------------------------------------------------------------
@@ -205,6 +209,7 @@ def _zainstaluj_obsluge_bledow() -> None:
             poprzedni_hook(typ, wartosc, tb)
             return
         sciezka_logu = _zapisz_log_bledu(typ, wartosc, tb)
+        dziennik_diagnostyczny.odnotuj_crash(typ.__name__)   # nigdy nie rzuca
         # Zachowujemy domyślne zachowanie (traceback na stderr) — w trybie dev
         # z konsolą deweloper nadal widzi ślad; w paczce windowed stderr jest
         # None, więc to no-op, a użytkownik dostaje dialog niżej.
@@ -225,6 +230,7 @@ def _zainstaluj_obsluge_bledow() -> None:
         sciezka_logu = _zapisz_log_bledu(
             args.exc_type, args.exc_value, args.exc_traceback
         )
+        dziennik_diagnostyczny.odnotuj_crash(args.exc_type.__name__)
         try:
             poprzedni_hook_watku(args)
         except Exception:  # noqa: BLE001
@@ -1121,6 +1127,21 @@ class MainFrame(wx.Frame):
             t("main.menu.pomoc_dictionaries"),
             t("main.menu_status.pomoc_dictionaries"),
         )
+        # 19.23: dziennik diagnostyczny — przełącznik pełnej warstwy (stan
+        # z `dziennik_diagnostyczny.pelny()`, ustawiony w `main()` z wx.Config)
+        # i folder z plikiem do załączenia w zgłoszeniu.
+        menu_help.AppendSeparator()
+        pozycja_dziennika = menu_help.AppendCheckItem(
+            ID_DZIENNIK_DIAG,
+            t("main.menu.dziennik_diag"),
+            t("main.menu_status.dziennik_diag"),
+        )
+        pozycja_dziennika.Check(dziennik_diagnostyczny.pelny())
+        menu_help.Append(
+            ID_DZIENNIK_POKAZ,
+            t("main.menu.dziennik_pokaz"),
+            t("main.menu_status.dziennik_pokaz"),
+        )
         menubar.Append(menu_help, t("main.menu.pomoc"))
 
         self.SetMenuBar(menubar)
@@ -1234,6 +1255,8 @@ class MainFrame(wx.Frame):
                   id=ID_HELP_TALES)
         self.Bind(wx.EVT_MENU, lambda evt: self._otworz_dokument("dictionaries"),
                   id=ID_HELP_DICTIONARIES)
+        self.Bind(wx.EVT_MENU, self._on_dziennik_diag, id=ID_DZIENNIK_DIAG)
+        self.Bind(wx.EVT_MENU, self._on_dziennik_pokaz, id=ID_DZIENNIK_POKAZ)
 
         # Menu: Język interfejsu — jeden handler dla wszystkich radio items;
         # rozróżnienie kodu ISO przez `event.GetId()` w `_on_zmien_jezyk`.
@@ -1435,6 +1458,55 @@ class MainFrame(wx.Frame):
             )
 
     # ------------------------------------------------------------------
+    # Dziennik diagnostyczny (19.23)
+    # ------------------------------------------------------------------
+
+    def _on_dziennik_diag(self, event: wx.CommandEvent) -> None:
+        """Przełącza pełny dziennik od razu i zapamiętuje wybór w wx.Config."""
+        wlacz = event.IsChecked()
+        dziennik_diagnostyczny.ustaw_pelny(wlacz)
+        dziennik_diagnostyczny.zapisz_ustawienie(wx.Config(_NAZWA_APP_CONFIG), wlacz)
+        if wlacz:
+            wx.MessageBox(
+                t("main.dziennik.wlaczony"),
+                t("main.dziennik.tytul"),
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
+
+    def _on_dziennik_pokaz(self, _event: wx.CommandEvent) -> None:
+        """Folder z ``diagnostyka.txt`` (plik zaznaczony) — do załączenia w Issue.
+
+        Plik powstaje przy pierwszym wpisie, więc sesja bez komunikatów i bez
+        pełnego dziennika go nie ma — wtedy mówimy, jak go zebrać, zamiast
+        otwierać pusty folder.
+        """
+        sciezka = dziennik_diagnostyczny.sciezka_pliku()
+        if not os.path.isfile(sciezka):
+            wx.MessageBox(
+                t("main.dziennik.pusty"),
+                t("main.dziennik.tytul"),
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
+            return
+        try:
+            if sys.platform == "win32":
+                # Eksplorator z zaznaczonym plikiem: gotowy do przeciągnięcia
+                # albo wskazania w oknie „Attach files” na GitHubie.
+                subprocess.Popen(["explorer", "/select,", sciezka])  # noqa: S603, S607
+            else:
+                sciezki.otworz_w_systemie(os.path.dirname(sciezka))
+        except Exception as exc:  # noqa: BLE001
+            wx.MessageBox(
+                t("main.dziennik.blad_folderu",
+                  sciezka=os.path.dirname(sciezka), tresc_bledu=str(exc)),
+                t("main.dziennik.tytul"),
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
+
+    # ------------------------------------------------------------------
     # Auto-aktualizacja
     # ------------------------------------------------------------------
 
@@ -1601,6 +1673,12 @@ def main() -> None:
     _zainstaluj_obsluge_bledow()
 
     app = wx.App(False)
+    # 19.23: dziennik diagnostyczny ZARAZ po wx.App — warstwa lekka (komunikaty
+    # wx, np. „'SetFocus' failed 0x57”) zawsze, pełna wg wx.Config; menu Pomoc
+    # czyta jej stan przy budowie, więc musi być ustawiona przed MainFrame.
+    dziennik_diagnostyczny.zainstaluj()
+    dziennik_diagnostyczny.ustaw_pelny(
+        dziennik_diagnostyczny.wczytaj_ustawienie(wx.Config(_NAZWA_APP_CONFIG)))
     kod_jezyka = _wybierz_jezyk_startowy()
     i18n.ustaw_jezyk(kod_jezyka)
     # 19.23: przyciski i etykiety, które rysuje sam wx (okno postępu:

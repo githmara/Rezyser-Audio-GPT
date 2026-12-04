@@ -29,6 +29,7 @@ import wx
 
 import bledy_ai
 import core_pdf
+import dziennik_diagnostyczny as dziennik
 from i18n import t
 
 
@@ -74,6 +75,7 @@ class WczytaniePdf:
         self._tlw = wx.GetTopLevelParent(okno)
         self._okno_zamkniete = False
 
+    @dziennik.sledz
     def start(self) -> threading.Thread:
         try:
             self._dlg = wx.ProgressDialog(
@@ -130,6 +132,7 @@ class WczytaniePdf:
         else:
             self._dlg.Update(procent)
 
+    @dziennik.sledz
     def _koniec(self, wynik: core_pdf.WynikPdf | None, exc: Exception | None) -> None:
         if self._zakonczone:              # wynik stosujemy dokładnie raz
             return
@@ -141,6 +144,7 @@ class WczytaniePdf:
             self._tlw.Unbind(wx.EVT_CLOSE, handler=self._przy_zamknieciu)
         po_odblokowaniu(self._okno, self._dostarcz, wynik, exc)
 
+    @dziennik.sledz
     def _dostarcz(self, wynik: core_pdf.WynikPdf | None, exc: Exception | None) -> None:
         # Okno zamknięte w trakcie wczytania (patrz `__init__`).
         if self._okno_zamkniete:
@@ -167,4 +171,5 @@ def po_odblokowaniu(okno: wx.Window, funkcja: Callable[..., None], *argumenty,
     if tlw and not tlw.IsEnabled() and _proba < 100:
         wx.CallLater(20, po_odblokowaniu, okno, funkcja, *argumenty, _proba=_proba + 1)
         return
+    dziennik.krok("po_odblokowaniu", prob=_proba, ramka_aktywna=bool(tlw and tlw.IsEnabled()))
     funkcja(*argumenty)

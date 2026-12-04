@@ -48,6 +48,9 @@
     "POSSIBLE|znak-PL:ł|Nieprawidłowy format wersji: {…}",
     "POSSIBLE|znak-PL:łź|Nie znaleziono pliku VERSION w {…}. Sprawdź, czy plik istnieje w katalogu głównym projektu."
   ],
+  "dziennik_diagnostyczny.py": [
+    "POSSIBLE|znak-PL:Ż|=== REŻYSER AUDIO GPT — DIAGNOSTIC TRACE ==="
+  ],
   "gui_diagnostyka.py": [
     "POSSIBLE|znak-PL:ąćĘęłńś|Nie udało się wczytać pliku z tłumaczeniami interfejsu. {…} {…} Co zrobić: otwórz wskazany plik w edytorze tekstu, popra",
     "POSSIBLE|znak-PL:ąćęłńż|Nie ma skąd wziąć napisów interfejsu — brakuje plików tłumaczeń. The interface has no strings to show — the translation ",

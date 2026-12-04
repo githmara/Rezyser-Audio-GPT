@@ -71,8 +71,10 @@ main:
     opowiesci: "&Sögur\tCtrl+5"
     pomoc: '&Hjálp'
     pomoc_manual: "&Handbók\tF1"
-    pomoc_tales: 'Sögu&hamur — leiðarvísir'
+    pomoc_tales: 'Söguha&mur — leiðarvísir'
     pomoc_dictionaries: '&Orðabækur — kommur, dulmál, AI stillingar'
+    dziennik_diag: "&Greiningarskrá"
+    dziennik_pokaz: "&Sýna greiningarskrána"
   menu_status:
     strona_glowna: "Farðu aftur á upphafsskjá með lýsingu á verkfærum og System Check"
     rezyser: "Opnar Leikstjórnarham – skrifa handrit og prósa með AI"
@@ -86,6 +88,8 @@ main:
     pomoc_manual: 'Opnar aðalhandbókina (docs/manual á viðmótstungumáli)'
     pomoc_tales: 'Opnar leiðarvísi fyrir söguham (docs/tales á viðmótstungumáli)'
     pomoc_dictionaries: 'Opnar lýsingu á kommum, dulmálum og AI stillingum (docs/dictionaries á viðmótstungumáli) — ætlað málvísindamönnum án Pythons'
+    dziennik_diag: "Skrifar fókus, glugga og skref forritsins í diagnostyka.txt — hengdu skrána við villutilkynningu. Efni skjala og skráarheiti eru aldrei skrifuð."
+    dziennik_pokaz: "Opnar möppuna sem geymir diagnostyka.txt svo þú getir hengt hana við tilkynningu"
   btn:
     rezyser: "🎬  &Leikstjóri"
     poliglota: "🌍  &Tungumálamaður"
@@ -118,6 +122,23 @@ main:
   pomoc:
     blad_tytul: 'Skjölunarskrá ekki til staðar'
     brak_pliku: 'Skráin {sciezka} er ekki til í forritapakkanum. Tilkynntu villu í GitHub geymslunni — í rétt byggðum pakka inniheldur docs/ möppuna handbók / sögur / orðabækur á hverju studdu tungumáli.'
+  dziennik:
+    tytul: "Greiningarskrá"
+    wlaczony: |-
+      Full greiningarskrá er virk og verður það líka eftir endurræsingu, þar til þú slekkur á henni í Hjálp-valmyndinni.
+
+      Endurtaktu vandamálið núna, veldu síðan Hjálp → Sýna greiningarskrána og hengdu diagnostyka.txt við tilkynninguna þína á GitHub.
+
+      Skráin geymir aðeins gang forritsins: fókus, opnun og lokun glugga, smellta hnappa og kerfisskilaboð. Hún geymir aldrei efni skjala, gildi reita né skráarheiti.
+    pusty: |-
+      Skráin er enn tóm — engin skilaboð hafa verið skráð í þessari lotu.
+
+      Kveiktu á fullri greiningarskrá í Hjálp-valmyndinni, endurtaktu vandamálið og reyndu aftur.
+    blad_folderu: |-
+      Ekki tókst að opna möppu greiningarskrárinnar:
+      {sciezka}
+
+      {tresc_bledu}
 home:
   panel_name: "Upphafsspjald – Heimasíða"
   welcome_text: |-

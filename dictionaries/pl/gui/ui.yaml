@@ -196,6 +196,8 @@ main:
     pomoc_manual:        "&Instrukcja obsługi\tF1"
     pomoc_tales:         "Tryb &Opowieści — przewodnik"
     pomoc_dictionaries:  "&Słowniki — akcenty, szyfry, tryby AI"
+    dziennik_diag: "&Dziennik diagnostyczny"
+    dziennik_pokaz: "Pokaż &plik dziennika"
   menu_status:
     strona_glowna:       "Wróć do ekranu startowego z opisem narzędzi i System Check"
     rezyser:             "Otwiera moduł Reżyserii – pisanie skryptów i prozy z AI"
@@ -209,6 +211,8 @@ main:
     pomoc_manual:        "Otwiera główną instrukcję obsługi (docs/manual w języku interfejsu)"
     pomoc_tales:         "Otwiera przewodnik trybu Opowieści (docs/tales w języku interfejsu)"
     pomoc_dictionaries:  "Otwiera opis akcentów, szyfrów i trybów AI (docs/dictionaries w języku interfejsu) — przeznaczone dla lingwistów bez Pythona"
+    dziennik_diag: "Zapisuje do pliku diagnostyka.txt fokus, okna i kroki programu — dołącz go do zgłoszenia błędu. Nie zapisuje treści dokumentów ani nazw plików."
+    dziennik_pokaz: "Otwiera folder z plikiem diagnostyka.txt, żeby dołączyć go do zgłoszenia"
   btn:
     rezyser:             "🎬  &Reżyser"
     poliglota:           "🌍  &Poliglota"
@@ -237,6 +241,23 @@ main:
   pomoc:
     blad_tytul:          "Plik dokumentacji nieobecny"
     brak_pliku:          "Plik {sciezka} nie istnieje w paczce aplikacji. Zgłoś bug w repozytorium GitHub — w prawidłowo zbudowanej paczce folder docs/ zawiera manual / tales / dictionaries w każdym wspieranym języku."
+  dziennik:
+    tytul: "Dziennik diagnostyczny"
+    wlaczony: |-
+      Pełny dziennik diagnostyczny jest włączony i zostanie włączony także po ponownym uruchomieniu, dopóki nie wyłączysz go w menu Pomoc.
+
+      Odtwórz teraz problem, a potem wybierz Pomoc → Pokaż plik dziennika i dołącz plik diagnostyka.txt do zgłoszenia na GitHubie.
+
+      Dziennik zapisuje tylko przebieg programu: fokus, otwarcie i zamknięcie okien, kliknięte przyciski i komunikaty systemowe. Nie zapisuje treści dokumentów, wartości pól ani nazw plików.
+    pusty: |-
+      Dziennik jest jeszcze pusty — w tej sesji nie zanotowano żadnego komunikatu.
+
+      Włącz pełny dziennik w menu Pomoc, odtwórz problem i spróbuj ponownie.
+    blad_folderu: |-
+      Nie udało się otworzyć folderu z dziennikiem:
+      {sciezka}
+
+      {tresc_bledu}
 
 # -----------------------------------------------------------------------------
 # HOME – panel startowy (HomePanel w main.py)

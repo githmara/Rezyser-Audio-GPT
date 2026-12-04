@@ -62,6 +62,8 @@ dist/
 # Log nieobsłużonych wyjątków (globalny handler `main._zapisz_log_bledu`).
 # User-data: powstaje obok exe u końcowego użytkownika, nie w repo.
 error_log.txt
+# Dziennik diagnostyczny (`dziennik_diagnostyczny`, 19.23) — ten sam status.
+diagnostyka.txt
 
 # Changelog NOWEJ wersji zapisywany przy aktualizacji (DialogAktualizacji →
 # docs/changelog.md, z `body` Release). User-data: powstaje obok exe, nie w repo.

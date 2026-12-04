@@ -42,6 +42,7 @@ import bledy_ai
 import core_llm as cl
 import core_markdown
 import core_pdf
+import dziennik_diagnostyczny as dziennik
 import core_poliglota
 import core_skany
 import core_zastepcze
@@ -888,6 +889,7 @@ class PoliglotaPanel(wx.Panel):
             return
         self._dokoncz_wczytanie(file_name, None)
 
+    @dziennik.sledz
     def _pdf_wczytany(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
                       exc: Exception | None) -> None:
         """Koniec wątku wczytania PDF-a (wątek GUI): to, co dotąd szło po `wyciagnij`."""
@@ -902,6 +904,7 @@ class PoliglotaPanel(wx.Panel):
             return
         self._po_zastepczych(file_name, wynik_pdf)
 
+    @dziennik.sledz
     def _po_zastepczych(self, file_name: str, wynik_pdf: core_pdf.WynikPdf) -> None:
         """Reszta końca wczytania PDF-a: oferta odczytu skanów albo koniec."""
         # 19.15: strony ze zniekształconą warstwą tekstu idą tą samą drogą
@@ -922,6 +925,7 @@ class PoliglotaPanel(wx.Panel):
     # ------------------------------------------------------------------
     # 19.19: litery zastąpione znakiem ■ odtwarzane modelem AI (core_zastepcze)
     # ------------------------------------------------------------------
+    @dziennik.sledz
     def _zaproponuj_zastepcze(self, file_name: str, wynik_pdf: core_pdf.WynikPdf) -> bool:
         """Jawna zgoda, domyślnie NIE; `True` = odtwarzanie ruszyło w wątku tła.
 
@@ -983,6 +987,7 @@ class PoliglotaPanel(wx.Panel):
         gui_wczytanie_pdf._zapowiedz(self._zastepcze_koniec, file_name, wynik_pdf,
                                      liczba_slow, mapa, "")
 
+    @dziennik.sledz
     def _zastepcze_koniec(self, file_name: str, wynik_pdf: core_pdf.WynikPdf,
                           liczba_slow: int, mapa: dict | None, tresc_bledu: str) -> None:
         """Koniec odtwarzania (wątek GUI): wynik albo błąd jawnie, potem dalej wczytanie."""
@@ -998,6 +1003,7 @@ class PoliglotaPanel(wx.Panel):
         gui_wczytanie_pdf.po_odblokowaniu(self, self._zastepcze_koniec_dalej, file_name,
                                           wynik_pdf, liczba_slow, mapa, tresc_bledu)
 
+    @dziennik.sledz
     def _zastepcze_koniec_dalej(self, file_name: str, wynik_pdf: core_pdf.WynikPdf,
                                 liczba_slow: int, mapa: dict | None, tresc_bledu: str) -> None:
         if mapa is None:
@@ -1015,6 +1021,7 @@ class PoliglotaPanel(wx.Panel):
         self._file_ext = ".txt"
         self._po_zastepczych(file_name, wynik_pdf)
 
+    @dziennik.sledz
     def _blad_wczytania(self, file_name: str, exc: Exception) -> None:
         """Błąd odczytu pliku — te same komunikaty co przy odczycie synchronicznym."""
         self._file_ext = ""
@@ -1046,6 +1053,7 @@ class PoliglotaPanel(wx.Panel):
                 t("common.blad_odczytu_tytul"),
                 wx.OK | wx.ICON_ERROR, self)
 
+    @dziennik.sledz
     def _dokoncz_wczytanie(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
                            podsumowanie_skanow: str | None = None) -> None:
         """Wspólny koniec wczytania: od razu albo po odczycie stron-skanów (19.14)."""
@@ -1185,6 +1193,7 @@ class PoliglotaPanel(wx.Panel):
         wx.MessageBox(tresc, t("poliglota.obraz_plik_niewczytany_tytul"),
                       wx.OK | wx.ICON_WARNING, self)
 
+    @dziennik.sledz
     def _zgoda_na_odczyt_obrazow(self, file_name: str, liczba_obrazow: int,
                                  klucz_tresci: str = "poliglota.obrazy_zgoda_tresc",
                                  elementy: list | None = None) -> bool:
@@ -1215,6 +1224,7 @@ class PoliglotaPanel(wx.Panel):
         finally:
             dlg.Destroy()
 
+    @dziennik.sledz
     def _start_odczytu_obrazow(self, file_name: str, elementy: list) -> None:
         """Ten sam wzorzec co `_start_odczytu_skanow` (timer „Anuluj", wątek)."""
         teksty = [e for e in elementy if isinstance(e, str)]
@@ -1281,6 +1291,7 @@ class PoliglotaPanel(wx.Panel):
                    for w in p.nieodczytane]))
         return "\n\n".join(czesci)
 
+    @dziennik.sledz
     def _obrazy_gotowe(self, file_name: str, wyniki: list, blad: Exception | None,
                        dokument: str, tekst_detekcji: str) -> None:
         if not self:
@@ -1289,6 +1300,7 @@ class PoliglotaPanel(wx.Panel):
         gui_wczytanie_pdf.po_odblokowaniu(self, self._obrazy_gotowe_dalej, file_name, wyniki,
                                           blad, dokument, tekst_detekcji)
 
+    @dziennik.sledz
     def _obrazy_gotowe_dalej(self, file_name: str, wyniki: list, blad: Exception | None,
                              dokument: str, tekst_detekcji: str) -> None:
         podsumowanie = self._tekst_podsumowania_obrazow(wyniki, blad)
@@ -1309,6 +1321,7 @@ class PoliglotaPanel(wx.Panel):
         self._tekst_detekcji = tekst_detekcji
         self._dokoncz_wczytanie(file_name, None, podsumowanie)
 
+    @dziennik.sledz
     def _obrazy_blad(self, file_name: str, tresc_bledu: str) -> None:
         """Nieoczekiwany błąd wątku: mówimy to i wczytujemy sam tekst dokumentu."""
         if not self:
@@ -1316,6 +1329,7 @@ class PoliglotaPanel(wx.Panel):
         self._zamknij_postep_skanow()
         gui_wczytanie_pdf.po_odblokowaniu(self, self._obrazy_blad_dalej, file_name, tresc_bledu)
 
+    @dziennik.sledz
     def _obrazy_blad_dalej(self, file_name: str, tresc_bledu: str) -> None:
         if not self._file_content.strip():
             # Plik-obraz albo .docx z samych obrazów (audyt F5): nie ma czego wczytać.
@@ -1327,6 +1341,7 @@ class PoliglotaPanel(wx.Panel):
                        t("poliglota.obrazy_blad_tresc", tresc_bledu=tresc_bledu))
         self._dokoncz_wczytanie(file_name, None)
 
+    @dziennik.sledz
     def _zgoda_na_odczyt_skanow(self, file_name: str, strony: list[int],
                                 liczba_stron: int, znieksztalcone: list[int] | None = None,
                                 znaki_stron: list[int] | None = None) -> bool:
@@ -1377,6 +1392,7 @@ class PoliglotaPanel(wx.Panel):
         finally:
             dlg.Destroy()
 
+    @dziennik.sledz
     def _start_odczytu_skanow(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
                               akapity_stron: list[list[str]], strony: list[int]) -> None:
         self._txt_file.Disable()
@@ -1430,6 +1446,7 @@ class PoliglotaPanel(wx.Panel):
         if self._postep_skanow and self._postep_skanow.WasCancelled():
             self._anuluj_skany.set()
 
+    @dziennik.sledz
     def _zamknij_postep_skanow(self) -> None:
         self._timer_skanow.Stop()
         dlg, self._postep_skanow = getattr(self, "_postep_skanow", None), None
@@ -1453,6 +1470,7 @@ class PoliglotaPanel(wx.Panel):
             # Bieżąca strona już poszła do modelu; przerwanie działa od następnej.
             self._anuluj_skany.set()
 
+    @dziennik.sledz
     def _skany_gotowe(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
                       wyniki: list, blad: Exception | None, dokument: str,
                       tekst_detekcji: str) -> None:
@@ -1462,6 +1480,7 @@ class PoliglotaPanel(wx.Panel):
         gui_wczytanie_pdf.po_odblokowaniu(self, self._skany_gotowe_dalej, file_name, wynik_pdf,
                                           wyniki, blad, dokument, tekst_detekcji)
 
+    @dziennik.sledz
     def _skany_gotowe_dalej(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
                             wyniki: list, blad: Exception | None, dokument: str,
                             tekst_detekcji: str) -> None:
@@ -1482,6 +1501,7 @@ class PoliglotaPanel(wx.Panel):
         self._tekst_detekcji = tekst_detekcji
         self._dokoncz_wczytanie(file_name, wynik_pdf, podsumowanie)
 
+    @dziennik.sledz
     def _skany_blad(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
                     tresc_bledu: str) -> None:
         """Nieoczekiwany błąd wątku: mówimy to i wczytujemy sam tekst, jeśli jest."""
@@ -1491,6 +1511,7 @@ class PoliglotaPanel(wx.Panel):
         gui_wczytanie_pdf.po_odblokowaniu(self, self._skany_blad_dalej, file_name, wynik_pdf,
                                           tresc_bledu)
 
+    @dziennik.sledz
     def _skany_blad_dalej(self, file_name: str, wynik_pdf: core_pdf.WynikPdf | None,
                           tresc_bledu: str) -> None:
         gd.pokaz_tekst(self, t("poliglota.skan_blad_tytul"),

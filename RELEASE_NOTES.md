@@ -30,6 +30,22 @@ window (with a "SetFocus failed" line in the console when run from source):
 it lands on a control, finally on the file status field, so the screen reader
 says where you are.
 
+**A diagnostic log you can attach to a report.** Messages from wxWidgets,
+such as "SetFocus failed", used to go only to the console, which the
+installed application does not have, so a problem like the focus loss
+above could only be narrowed down by ear. They now go to `diagnostyka.txt`
+next to `error_log.txt`. The file is created only when there is something
+to write. The Help menu has a new check item, "Diagnostic log", for the
+full log: it also records where the focus is, which buttons and menu items
+are used, when windows open and close and where the focus goes after they
+close, and the steps of loading a PDF and reading scans. The choice is
+remembered after a restart, and it takes effect immediately. "Show log
+file" opens the folder with the file selected. The log records how the
+program runs, never what you work on: no document contents, field values,
+message texts, file names or paths. Controls are named by their place in
+the program (for example `PoliglotaPanel._lbl_file_status`) and by their
+label in the interface.
+
 **Field labels of official documents now stand before their entries.**
 On a real Russian marriage certificate 19.22.0 copied the page in its
 printed order, so every value stood above the name of its field. The small

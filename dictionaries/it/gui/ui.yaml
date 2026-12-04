@@ -73,6 +73,8 @@ main:
     pomoc_manual: "&Manuale utente\tF1"
     pomoc_tales: 'Modalità &Racconti — guida'
     pomoc_dictionaries: '&Dizionari — accenti, cifrari, modalità AI'
+    dziennik_diag: "&Log di diagnostica"
+    dziennik_pokaz: "Mostra il &file di log"
   menu_status:
     strona_glowna: "Torna alla schermata iniziale con la descrizione degli strumenti e System Check"
     rezyser: "Apre il modulo Regista – scrittura di script e prosa con AI"
@@ -86,6 +88,8 @@ main:
     pomoc_manual: 'Apre il manuale principale (docs/manual nella lingua dell''interfaccia)'
     pomoc_tales: 'Apre la guida alla modalità Racconti (docs/tales nella lingua dell''interfaccia)'
     pomoc_dictionaries: 'Apre la descrizione di accenti, cifrari e modalità AI (docs/dictionaries nella lingua dell''interfaccia) — destinato ai linguisti senza Python'
+    dziennik_diag: "Scrive in diagnostyka.txt il focus, le finestre e i passaggi del programma: allegalo a una segnalazione di errore. Il contenuto dei documenti e i nomi dei file non vengono mai scritti."
+    dziennik_pokaz: "Apre la cartella che contiene diagnostyka.txt, così puoi allegarlo a una segnalazione"
   btn:
     rezyser: "🎬  &Regista"
     poliglota: "🌍  &Poliglotta"
@@ -118,6 +122,23 @@ main:
   pomoc:
     blad_tytul: 'File di documentazione assente'
     brak_pliku: 'Il file {sciezka} non esiste nel pacchetto dell''applicazione. Segnala un bug nel repository GitHub — in un pacchetto correttamente costruito, la cartella docs/ contiene manual / tales / dictionaries in ogni lingua supportata.'
+  dziennik:
+    tytul: "Log di diagnostica"
+    wlaczony: |-
+      Il log di diagnostica completo è attivo e resterà attivo anche dopo il riavvio, finché non lo disattivi nel menu Aiuto.
+
+      Riproduci ora il problema, poi scegli Aiuto → Mostra il file di log e allega diagnostyka.txt alla tua segnalazione su GitHub.
+
+      Il log registra solo l'andamento del programma: il focus, l'apertura e la chiusura delle finestre, i pulsanti premuti e i messaggi di sistema. Non registra mai il contenuto dei documenti, i valori dei campi né i nomi dei file.
+    pusty: |-
+      Il log è ancora vuoto: in questa sessione non è stato registrato alcun messaggio.
+
+      Attiva il log completo nel menu Aiuto, riproduci il problema e riprova.
+    blad_folderu: |-
+      Impossibile aprire la cartella del log:
+      {sciezka}
+
+      {tresc_bledu}
 home:
   panel_name: "Pannello iniziale – Pagina principale"
   welcome_text: |-

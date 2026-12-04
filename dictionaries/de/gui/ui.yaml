@@ -73,6 +73,8 @@ main:
     pomoc_manual: "&Benutzerhandbuch\tF1"
     pomoc_tales: '&Erzählmodus — Leitfaden'
     pomoc_dictionaries: '&Wörterbücher — Akzente, Chiffren, KI-Modi'
+    dziennik_diag: "&Diagnoseprotokoll"
+    dziennik_pokaz: "Protokolldatei an&zeigen"
   menu_status:
     strona_glowna: "Zurück zum Startbildschirm mit Werkzeugbeschreibung und Systemprüfung"
     rezyser: "Öffnet das Regisseur-Modul – Skripte und Prosa mit KI schreiben"
@@ -86,6 +88,8 @@ main:
     pomoc_manual: 'Öffnet das Hauptbenutzerhandbuch (docs/manual in der Schnittstellensprache)'
     pomoc_tales: 'Öffnet den Leitfaden für den Erzählmodus (docs/tales in der Schnittstellensprache)'
     pomoc_dictionaries: 'Öffnet die Beschreibung von Akzenten, Chiffren und KI-Modi (docs/dictionaries in der Schnittstellensprache) — für Linguisten ohne Python gedacht'
+    dziennik_diag: "Schreibt Fokus, Fenster und Programmschritte in diagnostyka.txt — hängen Sie die Datei an einen Fehlerbericht an. Dokumentinhalte und Dateinamen werden nie geschrieben."
+    dziennik_pokaz: "Öffnet den Ordner mit diagnostyka.txt, damit Sie die Datei an einen Bericht anhängen können"
   btn:
     rezyser: "🎬  &Regisseur"
     poliglota: "🌍  &Polyglott"
@@ -118,6 +122,23 @@ main:
   pomoc:
     blad_tytul: 'Dokumentationsdatei fehlt'
     brak_pliku: 'Die Datei {sciezka} existiert nicht im Anwendungspaket. Melden Sie einen Fehler im GitHub-Repository — in einem korrekt erstellten Paket enthält der Ordner docs/ das Handbuch / tales / dictionaries in jeder unterstützten Sprache.'
+  dziennik:
+    tytul: "Diagnoseprotokoll"
+    wlaczony: |-
+      Das vollständige Diagnoseprotokoll ist eingeschaltet und bleibt es auch nach einem Neustart, bis Sie es im Menü Hilfe ausschalten.
+
+      Führen Sie das Problem jetzt erneut herbei, wählen Sie dann Hilfe → Protokolldatei anzeigen und hängen Sie diagnostyka.txt an Ihr GitHub-Issue an.
+
+      Das Protokoll hält nur den Programmablauf fest: Fokus, Öffnen und Schließen von Fenstern, angeklickte Schaltflächen und Systemmeldungen. Dokumentinhalte, Feldwerte und Dateinamen hält es nie fest.
+    pusty: |-
+      Das Protokoll ist noch leer — in dieser Sitzung wurde keine Meldung festgehalten.
+
+      Schalten Sie das vollständige Protokoll im Menü Hilfe ein, führen Sie das Problem erneut herbei und versuchen Sie es noch einmal.
+    blad_folderu: |-
+      Der Ordner mit dem Protokoll konnte nicht geöffnet werden:
+      {sciezka}
+
+      {tresc_bledu}
 home:
   panel_name: "Startbildschirm – Startseite"
   welcome_text: |-

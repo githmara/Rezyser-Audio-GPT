@@ -73,6 +73,8 @@ main:
     pomoc_manual: "&Manuel d'utilisation\tF1"
     pomoc_tales: 'Mode &Récit — guide'
     pomoc_dictionaries: '&Dictionnaires — accents, codes, modes AI'
+    dziennik_diag: "&Journal de diagnostic"
+    dziennik_pokaz: "Afficher le &fichier journal"
   menu_status:
     strona_glowna: "Revient à l'écran d'accueil avec la description des outils et System Check"
     rezyser: "Ouvre le module Réalisateur — écriture de scénarios et de prose avec l'IA"
@@ -86,6 +88,8 @@ main:
     pomoc_manual: 'Ouvre le manuel principal (docs/manual dans la langue de l''interface)'
     pomoc_tales: 'Ouvre le guide du mode Récit (docs/tales dans la langue de l''interface)'
     pomoc_dictionaries: 'Ouvre la description des accents, codes et modes AI (docs/dictionaries dans la langue de l''interface) — destiné aux linguistes sans Python'
+    dziennik_diag: "Écrit dans diagnostyka.txt le focus, les fenêtres et les étapes du programme — joignez-le à un rapport de bogue. Le contenu des documents et les noms de fichiers ne sont jamais écrits."
+    dziennik_pokaz: "Ouvre le dossier contenant diagnostyka.txt pour que vous puissiez le joindre à un rapport"
   btn:
     rezyser: "🎬  &Réalisateur"
     poliglota: "🌍  &Polyglotte"
@@ -118,6 +122,23 @@ main:
   pomoc:
     blad_tytul: 'Fichier de documentation absent'
     brak_pliku: 'Le fichier {sciezka} n''existe pas dans le package de l''application. Signalez un bug dans le dépôt GitHub — dans un package correctement construit, le dossier docs/ contient le manuel / tales / dictionaries dans chaque langue prise en charge.'
+  dziennik:
+    tytul: "Journal de diagnostic"
+    wlaczony: |-
+      Le journal de diagnostic complet est activé et le restera après un redémarrage, jusqu'à ce que vous le désactiviez dans le menu Aide.
+
+      Reproduisez maintenant le problème, puis choisissez Aide → Afficher le fichier journal et joignez diagnostyka.txt à votre ticket GitHub.
+
+      Le journal n'enregistre que le déroulement du programme : le focus, l'ouverture et la fermeture des fenêtres, les boutons cliqués et les messages du système. Il n'enregistre jamais le contenu des documents, les valeurs des champs ni les noms de fichiers.
+    pusty: |-
+      Le journal est encore vide — aucun message n'a été enregistré pendant cette session.
+
+      Activez le journal complet dans le menu Aide, reproduisez le problème et réessayez.
+    blad_folderu: |-
+      Impossible d'ouvrir le dossier du journal :
+      {sciezka}
+
+      {tresc_bledu}
 home:
   panel_name: "Panneau de démarrage — Page d'accueil"
   welcome_text: |-

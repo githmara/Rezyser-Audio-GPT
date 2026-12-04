@@ -153,6 +153,8 @@ main:
     pomoc_manual: "&User Manual\tF1"
     pomoc_tales: '&Story Mode — Guide'
     pomoc_dictionaries: '&Dictionaries — accents, ciphers, AI modes'
+    dziennik_diag: "Diagnostic &log"
+    dziennik_pokaz: "Show log &file"
   menu_status:
     strona_glowna: "Return to the start screen with tool descriptions and System Check"
     rezyser: "Opens the Director module – script and prose writing with AI"
@@ -166,6 +168,8 @@ main:
     pomoc_manual: 'Opens the main user manual (docs/manual in the interface language)'
     pomoc_tales: 'Opens the Story Mode guide (docs/tales in the interface language)'
     pomoc_dictionaries: 'Opens the description of accents, ciphers, and AI modes (docs/dictionaries in the interface language) — intended for linguists without Python'
+    dziennik_diag: "Writes focus, windows and program steps to diagnostyka.txt — attach it to a bug report. Document contents and file names are never written."
+    dziennik_pokaz: "Opens the folder containing diagnostyka.txt so you can attach it to a report"
   btn:
     rezyser: "🎬  &Director"
     poliglota: "🌍  &Polyglot"
@@ -198,6 +202,23 @@ main:
   pomoc:
     blad_tytul: 'Documentation file missing'
     brak_pliku: 'File {sciezka} does not exist in the application package. Report a bug in the GitHub repository — in a properly built package, the docs/ folder contains manual / tales / dictionaries in every supported language.'
+  dziennik:
+    tytul: "Diagnostic log"
+    wlaczony: |-
+      The full diagnostic log is on and stays on after a restart until you turn it off in the Help menu.
+
+      Reproduce the problem now, then choose Help → Show log file and attach diagnostyka.txt to your GitHub issue.
+
+      The log records only how the program runs: focus, windows opening and closing, buttons clicked and system messages. It never records document contents, field values or file names.
+    pusty: |-
+      The log is still empty — no message has been recorded in this session.
+
+      Turn on the full log in the Help menu, reproduce the problem and try again.
+    blad_folderu: |-
+      Could not open the folder with the log:
+      {sciezka}
+
+      {tresc_bledu}
 home:
   panel_name: "Start Panel – Home Page"
   welcome_text: |-

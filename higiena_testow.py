@@ -89,6 +89,8 @@ ZAPISY_BEZ_ENSURE: dict[str, str] = {
     "refresh_languages.py:zapisz_rejestr": "jezyki_docelowe.yaml w korzeniu repo",
     "bledy_ai.py:zapisz_diagnostyke": "error_log.txt w KATALOG_BAZOWY (katalog exe/repo)",
     "main.py:_zapisz_log_bledu": "error_log.txt w KATALOG_BAZOWY (katalog exe/repo)",
+    "dziennik_diagnostyczny.py:zapisz": "diagnostyka.txt w KATALOG_BAZOWY (katalog exe/repo)",
+    "dziennik_diagnostyczny.py:_przytnij": "diagnostyka.txt w KATALOG_BAZOWY (katalog exe/repo)",
     "main.py:_on_action_btn": "golden_key.env w KATALOG_BAZOWY (katalog exe/repo)",
     "buduj_wielojezyczne_akcenty.py:finalizuj": "nadpisuje plik paczki przeczytany chwile wczesniej",
     "buduj_wielojezyczne_docs.py:finalizuj_naglowek_docs": "nadpisuje plik paczki przeczytany chwile wczesniej",
