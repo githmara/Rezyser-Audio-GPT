@@ -558,8 +558,9 @@ def test_scal_adnotacja_kursywa_w_nawiasie_z_jezykiem_ui(monkeypatch):
     assert '<em lang="pl">[blankiet z ramką]</em>' in body
     # Etykieta z `ui.yaml` zostaje przy opisie (audyt F4): `t` w testach zwraca
     # sam klucz, w paczce będzie „[pieczęć: okrągła…]”.
+    # Znacznik wewnątrz opisu: sama etykieta, bez zagnieżdżonego `<em>` (19.22.1).
     assert ('<em lang="pl">[poliglota.skan_znacznik_stamp: okrągła, niebieska; '
-            'w otoku: «ЗАГС <em lang="pl">poliglota.skan_znacznik_illegible</em> '
+            'w otoku: «ЗАГС poliglota.skan_znacznik_illegible '
             'области»]</em>') in body
     assert ('<em lang="pl">[poliglota.skan_znacznik_signature: nieczytelny]</em> '
             'Е.В. Голубева') in body
@@ -569,6 +570,28 @@ def test_scal_adnotacja_kursywa_w_nawiasie_z_jezykiem_ui(monkeypatch):
     assert "[[" not in body and "]]" not in body
     for kod in (0xE000, 0xE001, 0xE002, 0xE003):
         assert chr(kod) not in body
+
+
+def test_opis_zaczety_od_etykiety_nie_dubluje_jej(monkeypatch):
+    """Produkcja 19.22.0: „[pieczęć: pieczęć okrągła…]”, „[godło: godło państwowe…]”."""
+    etykiety = {"poliglota.skan_znacznik_stamp": "[pieczęć]",
+                "poliglota.skan_znacznik_emblem": "[godło]",
+                "poliglota.skan_znacznik_signature": "[podpis]"}
+    monkeypatch.setattr(cs, "t", lambda klucz, **kw: etykiety.get(klucz, klucz))
+    md = ("[[STAMP: Pieczęć okrągła; w otoku: «ЗАГС»]]\n"
+          "[[EMBLEM: godło państwowe Federacji Rosyjskiej]]\n"
+          "[[SIGNATURE: nieczytelny]]")
+    body = _body(cs.scal([[]], [cs.WynikStrony(1, cs.STATUS_OK, md)], "ru", "doc"))
+    assert '<em lang="pl">[Pieczęć okrągła; w otoku: «ЗАГС»]</em>' in body
+    assert '<em lang="pl">[godło państwowe Federacji Rosyjskiej]</em>' in body
+    assert '<em lang="pl">[podpis: nieczytelny]</em>' in body
+
+
+def test_prompt_podpis_rubryki_przed_wpisem():
+    """Produkcja 19.22.0: na blankiecie rosyjskim wartość stała NAD nazwą pola."""
+    assert "in the order they appear on the page" not in cs.SYSTEM_SKANY
+    assert "'(surname): Smith'" in cs.SYSTEM_SKANY
+    assert "never put it after its entry" in cs.SYSTEM_SKANY
 
 
 def test_opis_adnotacji_jest_niezaufany():

@@ -97,9 +97,13 @@ SYSTEM_SKANY = (
     "document): keep the page's own layout - one output line per line on the page, "
     "never merge lines. Do not turn running text into a table or a list of fields, "
     "and do not turn a table into running text. A small label printed under or "
-    "above a fill-in line stays next to its entry, in the order they appear on the "
-    "page. A fill-in line with nothing written on it gets [[EMPTY]] in its place. "
-    "A ruled table stays a Markdown table.\n"
+    "above a fill-in line names what the line holds: write it in round brackets "
+    "at the start of its entry's line, then a colon and the entry, e.g. "
+    "'(surname): Smith', '(date of birth): 30 January 1967'. Never give such a "
+    "label a line of its own and never put it after its entry, even when the page "
+    "prints it below - this holds for dates and places as well. A fill-in line with "
+    "nothing written on it is '(label): [[EMPTY]]'. A ruled table stays a Markdown "
+    "table.\n"
     "4. Annotations are written as [[NOTE: ...]], concise, in the language with "
     "ISO 639-1 code '" + JEZYK_ADNOTACJI + "'. Prose gets no notes at all. On other "
     "pages add a note only where the page shows something the text alone does not: "
@@ -128,7 +132,8 @@ SYSTEM_SKANY = (
     "graphic inside the stamp. A stamp identical to one already described may say "
     "'as above'.\n"
     "   - [[SIGNATURE: ...]] legible or illegible; a legible name transcribed as "
-    "written; say if the signature is printed (facsimile).\n"
+    "written; say if the signature is printed (facsimile). A name or title printed "
+    "next to the signature is page text: transcribe it outside the marker.\n"
     "   - [[PHOTO]] with no description: never describe a person's appearance.\n"
     "7. If the page has no text at all, output only [[NO_TEXT]].\n"
     "8. The previous page, when given, is context only, so that a sentence or table "
@@ -1105,13 +1110,21 @@ def _fragment_strony(markdown: str) -> str:
 
     def wstaw(m: re.Match) -> str:
         token, opis = opisy[int(m.group(1))]
-        tresc = _RE_SENTINEL.sub(lambda z: znacznik(z.group(1)),
-                                 html.escape(opis, quote=False))
+        # Znacznik wewnątrz opisu („[[ILLEGIBLE]]” w napisie pieczęci) stoi już
+        # w `<em lang>` opisu — sama etykieta, bez zagnieżdżonego `<em>`.
+        tresc = _RE_SENTINEL.sub(
+            lambda z: html.escape(t(f"poliglota.skan_znacznik_{z.group(1).lower()}"),
+                                  quote=False),
+            html.escape(opis, quote=False))
         if token != ADNOTACJA:
             etykieta = t(f"poliglota.skan_znacznik_{token.lower()}").strip()
             if etykieta.startswith("[") and etykieta.endswith("]"):
                 etykieta = etykieta[1:-1]
-            tresc = html.escape(etykieta, quote=False) + ": " + tresc
+            # 19.22.1: opis zaczynający się od tej samej nazwy co etykieta
+            # („pieczęć okrągła…”, „godło państwowe…”) idzie bez etykiety —
+            # produkcja dawała „[pieczęć: pieczęć okrągła…]”.
+            if not opis.casefold().startswith(etykieta.casefold()):
+                tresc = html.escape(etykieta, quote=False) + ": " + tresc
         return f'<em lang="{jezyk}">[{tresc}]</em>'
 
     return _RE_SENTINEL_OPISU.sub(wstaw, fragment)

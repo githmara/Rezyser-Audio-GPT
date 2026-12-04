@@ -1844,11 +1844,19 @@ def _segmentuj_z_ochrona_tagow(
         "lacinka": _jezyk_lacinki_dokumentu(czesci[::2], fallback_jezyk)}
 
     jezyk_spanu: str | None = None
+    w_tytule = False
     obecne = _jezyki_obecne_w_dictionaries()
     for i, czesc in enumerate(czesci):
         if i % 2 == 1:
             # Tag HTML – zachowaj 1:1, nie analizuj.
             wynik.append((poprzedni_jezyk, czesc, False))
+            # 19.22.1: `<title>` to tekst bez znaczników — podział na kawałki
+            # językowe wstawiał tam `<span lang>`, który przeglądarka pokazuje
+            # dosłownie w tytule okna („Свид. о закл. брака_<span lang="pl">…”).
+            if re.match(r"<title[\s>]", czesc, re.IGNORECASE):
+                w_tytule = True
+            elif czesc.lower().startswith("</title"):
+                w_tytule = False
             # 19.21 (audyt F9): wstawka `<span lang>` (np. z naszego wyniku
             # przetwarzanego drugi raz) już ZNA swój język — bez ponownej
             # detekcji i podziału, które zagnieżdżały wstawki.
@@ -1883,8 +1891,14 @@ def _segmentuj_z_ochrona_tagow(
             if lewy:
                 wynik.append((poprzedni_jezyk, lewy, False))
             akapit = akapit[len(lewy):len(akapit) - len(prawy)]
-            poprzedni_jezyk = _segment_akapitu(akapit, wynik, wymus_jezyk, w_akapicie,
-                                               jezyk_spanu, stan, poprzedni_jezyk)
+            if w_tytule:
+                # Tytuł: jeden język na całość i bez wpływu na język „lepki”
+                # treści dokumentu.
+                _segment_akapitu(akapit, wynik, wymus_jezyk, False,
+                                 jezyk_spanu, stan, poprzedni_jezyk)
+            else:
+                poprzedni_jezyk = _segment_akapitu(akapit, wynik, wymus_jezyk, w_akapicie,
+                                                   jezyk_spanu, stan, poprzedni_jezyk)
             if prawy:
                 wynik.append((poprzedni_jezyk, prawy, False))
 

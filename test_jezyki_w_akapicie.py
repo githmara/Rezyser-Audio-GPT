@@ -119,6 +119,19 @@ def test_zapis_docx_robi_z_wtretu_bieg(tmp_path):
     assert {kod for _, kod in biegi} == {"ru", "pl"}
 
 
+def test_tytul_html_bez_spanow():
+    # 19.22.1: tytul pliku "Свид. о закл. брака_zmienione" dostawal
+    # <span lang="pl">, ktory przegladarka pokazywala doslownie w tytule okna.
+    html = ('<!DOCTYPE html>\n<html lang="ru"><head><meta charset="utf-8"/>'
+            "<title>Свид. о закл. брака_zmienione</title></head>"
+            "<body><p>определение ochrona prawna существенно шире российского "
+            "понимания</p></body></html>")
+    wynik = cp.przetworz(html, "Rezyser", "pl", "oczyszczenie", {})
+    tytul = wynik[wynik.index("<title>"):wynik.index("</title>")]
+    assert "<span" not in tytul and "zmienione" in tytul
+    assert '<span lang="pl">ochrona prawna</span>' in wynik    # tresc dalej dzielona
+
+
 def test_kawalki_spanow_linia_w_calosci_w_spanie():
     assert cp._kawalki_spanow('  <span lang="pl">sąd</span> ') == [("pl", "  sąd ")]
     assert cp._kawalki_spanow("bez znacznikow") is None
