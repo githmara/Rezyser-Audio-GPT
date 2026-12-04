@@ -989,11 +989,12 @@ class PoliglotaPanel(wx.Panel):
         if not self:
             return
         dlg, self._postep_zastepczych = getattr(self, "_postep_zastepczych", None), None
-        if dlg:
-            dlg.Destroy()
+        # Najpierw Enable, potem Destroy — patrz `_zamknij_postep_skanow`.
         self._txt_file.Enable()
         self._btn_browse.Enable()
         self._btn_load.Enable()
+        if dlg:
+            dlg.Destroy()
         if mapa is None:
             # Błąd nie kasuje wczytania: tekst idzie dalej ze znakami ■.
             gd.pokaz_tekst(self, t("poliglota.zastepcze_wynik_tytul"),
@@ -1414,11 +1415,15 @@ class PoliglotaPanel(wx.Panel):
     def _zamknij_postep_skanow(self) -> None:
         self._timer_skanow.Stop()
         dlg, self._postep_skanow = getattr(self, "_postep_skanow", None), None
-        if dlg:
-            dlg.Destroy()
+        # 19.23: kontrolki WŁĄCZAMY PRZED zamknięciem okna postępu. Okno oddaje
+        # fokus temu, co go miało przed otwarciem („Wczytaj”) — wyłączony
+        # przycisk dawał „'SetFocus' failed 0x57” w konsoli, a fokus spadał na
+        # samą ramkę, więc NVDA nie mówił, gdzie jest (zmierzone sondą).
         self._txt_file.Enable()
         self._btn_browse.Enable()
         self._btn_load.Enable()
+        if dlg:
+            dlg.Destroy()
 
     def _skany_postep(self, i: int, n: int, numer_strony: int) -> None:
         if not self or not self._postep_skanow:

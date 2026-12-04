@@ -24,7 +24,9 @@ language packs, and the Rule Manager knows it as the third cleaning tool.
 and the time labels of progress windows (for example during a scan
 reading) came from wxWidgets in English. They now come from the language
 pack like every other label, also for Icelandic, for which wxWidgets has no
-translation of its own.
+translation of its own. When a scan reading finishes, the focus goes back to
+the Load button instead of the bare window, so the screen reader says where
+you are.
 
 **Field labels of official documents now stand before their entries.**
 On a real Russian marriage certificate 19.22.0 copied the page in its

@@ -408,6 +408,29 @@ def test_anuluj_w_oknie_postepu_ustawia_przerwanie(srodowisko):
     assert panel._anuluj_skany.is_set()
 
 
+def test_kontrolki_wlaczone_zanim_okno_postepu_zniknie(srodowisko):
+    # 19.23 (test uzytkownika): Destroy() okna postepu przy WYLACZONYM
+    # "Wczytaj" - okno oddaje fokus wylaczonemu przyciskowi, w konsoli
+    # "'SetFocus' failed 0x57", a fokus spada na ramke (NVDA milczy).
+    panel, _zapis = srodowisko
+    stan_przy_zamknieciu = []
+
+    class Postep:
+        def Destroy(self):
+            stan_przy_zamknieciu.append((panel._txt_file.IsEnabled(),
+                                         panel._btn_browse.IsEnabled(),
+                                         panel._btn_load.IsEnabled()))
+
+        def __bool__(self):
+            return True
+
+    for wlacz in (panel._txt_file, panel._btn_browse, panel._btn_load):
+        wlacz.Disable()
+    panel._postep_skanow = Postep()
+    panel._zamknij_postep_skanow()
+    assert stan_przy_zamknieciu == [(True, True, True)]
+
+
 # Uruchomienie jako skrypt — deleguje do pytesta (kanon v19.2.1).
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))
