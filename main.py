@@ -1015,7 +1015,10 @@ class MainFrame(wx.Frame):
 
     def __init__(self) -> None:
         self._tytul = t("app.nazwa")
-        self._wersja = t("app.wersja")
+        # 19.23: numer z sufiksem (`19.23.0-WIP`) to kod z otwartego cyklu, nie
+        # wydanie — tytuł „19.23.0-WIP – Wersja Wydawnicza” przeczył sam sobie.
+        self._wersja = t("app.wersja_rozwojowa" if "-" in i18n.NUMER_WERSJI
+                         else "app.wersja")
         super().__init__(
             parent=None,
             title=t("app.title_home", nazwa_aplikacji=self._tytul, wersja=self._wersja),

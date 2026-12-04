@@ -51,7 +51,9 @@ turned their names into Cyrillic, number normalization spelled out their
 numbers, and the language split could cut one in half. The screen reader then
 read the leftovers aloud. Entities now pass through every option unchanged.
 The title of a page saved from a `.txt` file also no longer carries language
-markup.
+markup. A Roman numeral no longer counts as Latin script, so a document
+series such as "II-МЮ" is read with the Russian voice instead of the Polish
+one.
 
 **Under the hood.** The Anthropic SDK moves from 2.16.0 to 2.17.0.
 

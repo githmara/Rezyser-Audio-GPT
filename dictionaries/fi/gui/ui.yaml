@@ -19,6 +19,7 @@
 app:
   nazwa: "Ääniohjaaja GPT"
   wersja: "{numer_wersji} – Julkaisuversio"
+  wersja_rozwojowa: "{numer_wersji} – Kehitysversio"
   title_home: "{nazwa_aplikacji}  |  {wersja}"
   title_z_narzedziem: "{nazwa_aplikacji}  –  {nazwa_narzedzia}  |  {wersja}"
   banner: "🎬  {nazwa_aplikacji}"

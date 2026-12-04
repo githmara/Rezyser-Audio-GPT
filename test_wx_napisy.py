@@ -88,6 +88,25 @@ def test_jezyk_spoza_tabeli_wx(aplikacja, tmp_path, monkeypatch):
     assert wx.GetTranslation("Cancel") == "Hætta við"
 
 
+@pytest.mark.parametrize("numer, oczekiwany_klucz", [
+    ("19.23.0-WIP", "app.wersja_rozwojowa"),
+    ("19.23.0", "app.wersja"),
+])
+def test_tytul_okna_nie_nazywa_wip_wydaniem(aplikacja, monkeypatch, numer, oczekiwany_klucz):
+    # 19.23 (test uzytkownika): "19.23.0-WIP – Wersja Wydawnicza" przeczylo samo sobie.
+    import main
+    i18n.ustaw_jezyk("pl")
+    monkeypatch.setattr(i18n, "NUMER_WERSJI", numer)
+    monkeypatch.setattr(main.MainFrame, "_start_update_check", lambda self: None)
+    ramka = main.MainFrame()
+    try:
+        tytul = ramka.GetTitle()
+    finally:
+        ramka.Destroy()
+    oczekiwany = i18n.t(oczekiwany_klucz, numer_wersji=numer)
+    assert oczekiwany in tytul and numer in tytul
+
+
 def test_kazda_paczka_ma_komplet_kluczy():
     klucze = {k.split(".", 1)[1] for k in wx_napisy.NAPISY_WX.values()}
     paczki = [p for p in (KORZEN / "dictionaries").iterdir() if (p / "gui" / "ui.yaml").exists()]

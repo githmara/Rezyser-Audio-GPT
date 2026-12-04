@@ -239,6 +239,18 @@ def test_bez_zmian_stoi_nad_akcentami_w_kazdej_paczce():
         assert fonetyczne and nasz < min(fonetyczne), paczka.name
 
 
+def test_seria_z_liczba_rzymska_ma_jezyk_cyrylicy():
+    # 19.23 (test uzytkownika): "II-МЮ № 889700" po polskim opisie podpisu
+    # dostawal lang="pl" - remis 2:2 liter rozstrzygalo "II".
+    html = ('<html lang="ru"><body><p>Руководитель органа <em>[podpis: nieczytelny '
+            "podpis odręczny]</em> Н.Е.Асташкина</p>\n<p>II-МЮ № 889700</p></body></html>")
+    opcje = {}
+    cp.przetworz(html, "Rezyser", "pl", "oczyszczenie_bez_zmian", opcje)
+    seria = [s for s in opcje["_segmenty_wynikowe"] if "889700" in s[1]]
+    assert seria and seria[0][0] == "ru"
+    assert cp._jezyk_cyrylicy_wdrozony("Rozdział IV") is None      # lacinka zostaje lacinka
+
+
 def test_kawalki_spanow_linia_w_calosci_w_spanie():
     assert cp._kawalki_spanow('  <span lang="pl">sąd</span> ') == [("pl", "  sąd ")]
     assert cp._kawalki_spanow("bez znacznikow") is None

@@ -1308,6 +1308,9 @@ def _alfabety_wdrozone(kody: list[str] | None = None) -> dict[str, str]:
     return _CACHE_ALFABETOW_PACZEK[klucz]
 
 
+_RE_LICZBA_RZYMSKA = re.compile(r"(?<![^\W\d_])[IVXLCDM]+(?![^\W\d_])")
+
+
 def _jezyk_cyrylicy_wdrozony(tekst: str,
                              kody: list[str] | None = None) -> str | None:
     """Akapit pisany cyrylicą → język z alfabetów paczek; inaczej ``None`` (v19.17).
@@ -1321,7 +1324,11 @@ def _jezyk_cyrylicy_wdrozony(tekst: str,
     """
     if not isinstance(tekst, str):
         return None
-    if detektor_pism.dominujace_pismo(tekst) != detektor_pism.CYRYLICA:
+    # 19.23: liczba rzymska to nie łacinka. Seria świadectwa „II-МЮ № 889700”
+    # dawała remis 2:2, remis wygrywała pierwsza litera, więc akapit
+    # dziedziczył `pl` i NVDA czytał „МЮ” polskim głosem.
+    bez_rzymskich = _RE_LICZBA_RZYMSKA.sub(" ", tekst)
+    if detektor_pism.dominujace_pismo(bez_rzymskich) != detektor_pism.CYRYLICA:
         return None
     alfabety = _alfabety_wdrozone(kody)
     if not detektor_pism.jezyki_cyrylickie(alfabety):
