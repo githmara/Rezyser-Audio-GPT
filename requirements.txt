@@ -87,7 +87,11 @@ wxpython<4.4  # hold: 19.18.0
 # 19.23.0 (grupa B; zmierzone w niewydanym 19.22.1): 2.16.0 → 2.17.0 — te same 39
 # pozycji sygnatur identyczne przed i po; `zywe_wywolania.py rez_anthropic
 # rez_anthropic_myslenie` 2/2 OK (tekst, structured outputs, myślenie dev).
-anthropic<3  # hold: 19.23.0
+# 19.23.1: 2.17.0 → 2.25.0 — sygnatury Anthropic.__init__/with_options
+# i Messages.create/stream/count_tokens identyczne; doszło tylko 7 podklas
+# istniejących wyjątków (400/403/409), więc nasze `except` łapią je jak dotąd;
+# żywe wywołania (tekst, structured outputs, myślenie dev) OK.
+anthropic<3  # hold: 19.23.1
 # Most do Studio: wołamy `client.studio.projects.create/delete`
 # i `client.user.subscription.get` — dokładnie tę powierzchnię ten SDK
 # przemianowuje między wydaniami. 2.52 → 2.67 (15 minorów) przeszło bez zmian
@@ -97,7 +101,11 @@ anthropic<3  # hold: 19.23.0
 # Granica na linii majorowej (grupa B).
 # 19.22 (środowisko): 2.79.0 → 2.81.0 — sygnatury całej trójki identyczne
 # przed i po, `ApiError` na miejscu, żywy odczyt głosów OK.
-elevenlabs<3  # hold: 19.22.0
+# 19.23.1: 2.81.0 → 2.86.0 — sygnatury całej trójki i `ApiError` identyczne,
+# żywy odczyt głosów OK. SDK deklaruje nową zależność `cryptography` (z `cffi`),
+# choć sam jej nie importuje; do bundla wchodzi pośrednio, +6 MB rozpakowane
+# (zmierzone próbnym buildem 2026-12-24).
+elevenlabs<3  # hold: 19.23.1
 python-dotenv
 python-docx
 # Warstwa tekstu PDF w Poliglocie i Konwerterze (`core_pdf`, od 19.13). Wybrany
@@ -129,6 +137,8 @@ beautifulsoup4
 num2words
 # 19.21 (środowisko): pyyaml 6.0.3 → 6.0.4 (grupa A) — pełny zestaw testów
 # zielony, bramki paczek czyste, regeneracja `docs/` bez żadnego diffu.
+# 19.23.1: 6.0.4 → 6.0.5 — odczyt i zapis wszystkich 359 YAML-i repo identyczny,
+# pełny zestaw testów zielony, regeneracja `docs/` bez żadnego diffu.
 pyyaml
 ruamel.yaml
 jsonschema
