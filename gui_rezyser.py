@@ -2529,6 +2529,12 @@ class RezyserPanel(wx.Panel):
             )
             return
 
+        # Pusta proza to nie sukces: `_doklej_blok` nic by nie zapisał, a dzwonek
+        # i fokus mówiłyby, że fragment powstał (audyt 19.23.1).
+        if not (wynik.tekst_odpowiedzi or "").strip():
+            wx.CallAfter(self._on_wyslij_error, t("rezyser.postprod_pusta_tresc"))
+            return
+
         if tryb_zapisu:
             # Bezpiecznik: tryb tekstowy (`format_wyjscia: tekst`), którego prompt
             # został tak zaprojektowany (np. przez duplikację Skryptu), że model

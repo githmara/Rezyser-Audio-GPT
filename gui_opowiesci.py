@@ -2400,7 +2400,10 @@ class OpowiesciPanel(wx.Panel):
         except Exception as exc:  # noqa: BLE001
             # `tura=False`: /visualize biegnie równolegle do rozgrywki — nie
             # wolno mu ani odblokować Wyślij, ani cofnąć licznika tur.
-            wx.CallAfter(lambda: self._obsluz_blad(exc, tura=False))
+            # `exc` jako ARGUMENT, nie domknięcie: Python kasuje tę nazwę przy
+            # wyjściu z `except`, więc lambda wykonana później dawała NameError
+            # (dialog awarii zamiast komunikatu — audyt 19.23.1).
+            wx.CallAfter(self._obsluz_blad, exc, tura=False)
             return
         # v17.11.1: LLM mógł odmówić również wizualizacji (free-text argument
         # `/visualize` bywa nie na temat). Pokazujemy przyjazny komunikat

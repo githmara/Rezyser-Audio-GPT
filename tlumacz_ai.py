@@ -562,6 +562,14 @@ def _tlumacz_blok(
             "of this fragment, not its length."
         )
     if stop_reason != "max_tokens":
+        # Pusty fragment przy niepustym bloku = ta sama cicha dziura co odmowa,
+        # do tego utrwalona w cache'u wznawiania (audyt 19.23.1).
+        if not fragment and blok.strip():
+            raise RuntimeError(
+                "The model returned an empty translation for this block "
+                f"(stop_reason={stop_reason!r}). Nothing was saved for it — "
+                "run the translation again to resume from this block."
+            )
         return fragment
 
     if glebokosc <= 0:

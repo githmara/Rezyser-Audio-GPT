@@ -180,6 +180,14 @@ def test_najwiekszy_limit_z_zapasem_pod_progiem_streamingu():
     assert 3600 * (16000 + ZAPAS) / 128_000 <= 600
 
 
+def test_obce_400_nie_przestawia_znanego_modelu_na_sesje():
+    sdk = Anthropic(Blad400("thinking: temporary problem"), ("a", "end_turn"), ("b", "end_turn"))
+    _wolaj(sdk, "claude-sonnet-5-5")
+    _wolaj(sdk, "claude-sonnet-5-5")
+    assert not cl._DIALEKT_SESJI
+    assert sdk.wyslane[2] == sdk.wyslane[0] and sdk.wyslane[2]["max_tokens"] == 16
+
+
 # --- 4. chat.completions ----------------------------------------------------------
 
 def test_openrouter_56_ma_zapas_a_55_nie():
@@ -204,8 +212,21 @@ def test_ucieta_ale_niepusta_nie_jest_ponawiana():
     assert _wolaj(sdk, "x", cl.PROVIDER_OPENAI_COMPAT, override="m") == ("Urwane zda", "max_tokens")
 
 
-def test_zapas_ponad_maksimum_modelu_zostawia_pierwsza_odpowiedz():
-    sdk = OpenAI(("", "length"), Blad400("max_tokens too large"))
+PONAD_MAKSIMUM = ("max_tokens too large", "maximum context length is 16384 tokens")
+
+
+@pytest.mark.parametrize("tresc", PONAD_MAKSIMUM)
+def test_zapas_z_pamieci_nie_psuje_duzego_wywolania(tresc):
+    sdk = OpenAI(("", "length"), ("fi", "stop"), Blad400(tresc), ("proza", "stop"))
+    _wolaj(sdk, "x", cl.PROVIDER_OPENAI_COMPAT, override="m")
+    assert _wolaj(sdk, "x", cl.PROVIDER_OPENAI_COMPAT, limit=16000, override="m") == ("proza", "stop")
+    assert [w["max_tokens"] for w in sdk.wyslane[2:]] == [16000 + ZAPAS, 16000]
+    assert not cl._BEZ_JSON_SCHEMA
+
+
+@pytest.mark.parametrize("tresc", PONAD_MAKSIMUM)
+def test_zapas_ponad_maksimum_modelu_zostawia_pierwsza_odpowiedz(tresc):
+    sdk = OpenAI(("", "length"), Blad400(tresc))
     assert _wolaj(sdk, "x", cl.PROVIDER_OPENAI_COMPAT, override="m") == ("", "max_tokens")
     assert not cl._MYSLI_W_LIMICIE
 
@@ -247,6 +268,49 @@ def test_pusty_tytul_dostaje_etykiete(monkeypatch):
     przepis = pr.zaladuj_przepis("tytuly", "pl")
     wynik = ra.nadaj_tytuly_rozdzialom(None, przepis, "Rozdział 1\n" + "Treść. " * 40)
     assert len(wynik.tytuly) == 1 and "(" in wynik.tytuly[0]
+
+
+def test_pusty_blok_tlumaczenia_to_blad(monkeypatch):
+    import tlumacz_ai as ta
+    monkeypatch.setattr(cl, "wywolaj_llm", lambda *a, **k: (" ", "end_turn"))
+    with pytest.raises(RuntimeError, match="empty translation"):
+        ta._tlumacz_blok(None, "m", "S.", "Treść bloku.", "")
+
+
+def _kolejka_callafter(monkeypatch, modul):
+    """CallAfter jak w wx: wykonanie dopiero PO powrocie workera."""
+    kolejka = []
+    monkeypatch.setattr(modul.wx, "CallAfter", lambda f, *a, **k: kolejka.append((f, a, k)))
+    return kolejka
+
+
+def test_blad_visualize_dociera_do_gracza(monkeypatch):
+    import gui_opowiesci as go
+    from unittest.mock import MagicMock
+    kolejka, blad, panel = _kolejka_callafter(monkeypatch, go), ValueError("x"), MagicMock()
+
+    def _padnij(**_kw):
+        raise blad
+
+    monkeypatch.setattr(go.oai, "wygeneruj_wizualizacje", _padnij)
+    go.OpowiesciPanel._visualize_worker(panel, None, "smok")
+    for f, a, k in kolejka:
+        f(*a, **k)
+    panel._obsluz_blad.assert_called_once_with(blad, tura=False)
+
+
+@pytest.mark.parametrize("tekst", ["", "  "])
+def test_pusta_proza_rezysera_to_blad_a_nie_sukces(monkeypatch, tekst):
+    import gui_rezyser as gr
+    import rezyser_ai as ra
+    from unittest.mock import MagicMock
+    kolejka, panel = _kolejka_callafter(monkeypatch, gr), MagicMock()
+    monkeypatch.setattr(gr.rai, "generuj_fragment", lambda **_kw: ra.WynikGeneracji(
+        tekst_odpowiedzi=tekst, odrzucone=False, uzyty_sufiks=""))
+    gr.RezyserPanel._wyslij_worker(
+        panel, MagicMock(format_wyjscia="tekst"), None, "Pisz.", "p", True)
+    (f, a, _k), = kolejka
+    assert f is panel._on_wyslij_error and a == (gr.t("rezyser.postprod_pusta_tresc"),)
 
 
 if __name__ == "__main__":

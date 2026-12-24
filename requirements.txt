@@ -126,7 +126,9 @@ pypdfium2<5.16  # hold: 19.18.0
 # 19.18 (środowisko): 4.68.0 — testy `test_core_pdf` (naprawa z fontu) zielone.
 # 19.22 (środowisko): 4.68.0 → 4.69.1 (hold z 19.18 wygasł) — `test_core_pdf`
 # (71, w tym naprawa z fontu) i pełny zestaw zielone. Granica o minor wyżej.
-fonttools<4.70  # hold: 19.22.0
+# 19.23.1: wersja bez zmian (4.69.1 = najnowsza na PyPI), data odnowiona razem
+# z ATA 2.2.5, gdzie ta sama wersja i granica przeszły pełny commit środowiska.
+fonttools<4.70  # hold: 19.23.1
 # `jezyki_lingua.KANON` jest LUSTREM enuma `lingua.Language`, a `audyt_podstaw`
 # porównuje je 1:1. Nowy MINOR potrafi dodać język, więc granicą jest tu linia
 # minorowa, nie majorowa: upgrade jest zmianą kanonu, nie tylko biblioteki.
@@ -173,7 +175,9 @@ packaging
 # różnicy, `--waliduj` zielone.
 # 19.22 (środowisko): 3.11.3 → 3.11.4 — regeneracja `docs/` bez diffu,
 # `--waliduj` zielone.
-markdown<3.12  # hold: 19.22.0
+# 19.23.1: wersja bez zmian (3.11.4 = najnowsza na PyPI), data odnowiona razem
+# z ATA 2.2.5 (ta sama wersja i granica); regeneracja `docs/` bez diffu.
+markdown<3.12  # hold: 19.23.1
 # openai — dwaj konsumenci, obaj żywi:
 #   1. RUNTIME aplikacji, od v18.4: wybór dostawcy AI. Przy
 #      `LLM_PROVIDER=openai_compat` (README, manual KROK 2B) `core_llm.zbuduj_klienta`

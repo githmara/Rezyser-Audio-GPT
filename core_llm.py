@@ -990,8 +990,14 @@ def kolejny_payload_bez_myslenia(
 
 
 def zapamietaj_dialekt(mdl: str, wyprobowane: list[dict[str, str] | None]) -> None:
-    """Po udanym wywołaniu: dialekt, który przeszedł po odrzuceniu poprzednich."""
-    if len(wyprobowane) > 1:
+    """Po udanym wywołaniu: dialekt, który przeszedł po odrzuceniu poprzednich.
+
+    Tylko dla modelu SPOZA list. Znany model ma dialekt zmierzony, więc jego
+    jednorazowe, obce 400 nie może przestawić go na resztę sesji (Sonnet 5.5
+    zacząłby płatnie myśleć aż do restartu — audyt 19.23.1).
+    """
+    znane = _MODELE_BETWEEN_TOOLS + _MODELE_BEZ_WYLACZANIA_MYSLENIA
+    if len(wyprobowane) > 1 and not mdl.startswith(znane):
         _DIALEKT_SESJI[mdl] = wyprobowane[-1]
 
 
@@ -1452,9 +1458,12 @@ def _openai_chat(
     wiemy (GPT przez OpenRoutera, dowolny endpoint compat), dowodem jest PUSTA
     odpowiedź ucięta limitem: cały budżet poszedł na myślenie. Wtedy jedno
     ponowienie z zapasem, a model zostaje zapamiętany na resztę sesji.
+    Zapas z PAMIĘCI jest domysłem: duże wywołanie może z nim przekroczyć maksimum
+    wyjścia albo okno modelu, więc takie 400 ponawiamy raz z gołym limitem.
     """
     klucz_mysli = (klient.provider, mdl)
-    z_zapasem = klucz_mysli in _MYSLI_W_LIMICIE or mysli_zawsze(mdl)
+    na_pewno = mysli_zawsze(mdl)
+    z_zapasem = na_pewno or klucz_mysli in _MYSLI_W_LIMICIE
     limit = max_tokens + (ZAPAS_TOKENOW_MYSLENIA_RUNTIME if z_zapasem else 0)
     czas = timeout + (ZAPAS_CZASU_MYSLENIA_RUNTIME if z_zapasem else 0.0)
     kwargs: dict[str, Any] = dict(
@@ -1468,7 +1477,16 @@ def _openai_chat(
         kwargs["response_format"] = response_format
     if extra_body:
         kwargs["extra_body"] = extra_body
-    resp = klient.sdk.with_options(timeout=czas).chat.completions.create(**kwargs)
+    try:
+        resp = klient.sdk.with_options(timeout=czas).chat.completions.create(**kwargs)
+    except Exception as exc:  # noqa: BLE001 — tylko zapas z pamięci wolno cofnąć
+        if na_pewno or not z_zapasem or not (
+                _czy_zla_struktura(exc) or _czy_przepelniony_kontekst(exc)):
+            raise
+        _dev_log(f"{klient.provider}: '{mdl}' odrzucił limit {limit} z zapasem na "
+                 f"myślenie ({type(exc).__name__}) — ponawiam z {max_tokens}.")
+        kwargs[klucz_tokenow] = max_tokens
+        resp = klient.sdk.with_options(timeout=timeout).chat.completions.create(**kwargs)
     choice = resp.choices[0]
     if (not z_zapasem and getattr(choice, "finish_reason", None) == "length"
             and not (choice.message.content or "").strip()):
@@ -1479,8 +1497,8 @@ def _openai_chat(
             resp = klient.sdk.with_options(
                 timeout=timeout + ZAPAS_CZASU_MYSLENIA_RUNTIME,
             ).chat.completions.create(**kwargs)
-        except Exception as exc:  # noqa: BLE001 — limit ponad maksimum modelu: zostaje pierwsza odpowiedź
-            if not _czy_zla_struktura(exc):
+        except Exception as exc:  # noqa: BLE001 — limit ponad maksimum albo okno modelu: zostaje pierwsza odpowiedź
+            if not (_czy_zla_struktura(exc) or _czy_przepelniony_kontekst(exc)):
                 raise
         else:
             choice = resp.choices[0]

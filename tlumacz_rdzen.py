@@ -671,7 +671,7 @@ def wywolaj_llm(
 
     if stop == cl.STOP_SCHEMAT:
         raise RuntimeError(
-            f"{kod}: the model failed schema enforcement twice "
+            f"{kod}: the model failed schema enforcement "
             f"(stop_reason={cl.STOP_SCHEMAT!r}) — the response was discarded."
         )
 
