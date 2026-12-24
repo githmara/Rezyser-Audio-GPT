@@ -111,6 +111,8 @@ def test_dialekt_per_model():
     assert cl.thinking_bez_myslenia("claude-sonnet-5") == {"type": "disabled"}
     assert cl.thinking_bez_myslenia("claude-haiku-4-5") == {"type": "disabled"}
     assert cl.thinking_bez_myslenia("claude-opus-5-5") is None
+    assert cl.thinking_bez_myslenia("claude-sonnet-5-6") is None
+    assert cl.thinking_bez_myslenia("claude-opus-5-6") is None
     assert cl.thinking_bez_myslenia("claude-fable-5-1") is None
     # Opus 5 (bez `-5`) to wciaz `disabled` - kolizja prefiksow w druga strone.
     assert cl.thinking_bez_myslenia("claude-opus-5") == {"type": "disabled"}
@@ -164,11 +166,9 @@ def test_core_llm_nieznany_model_przechodzi_dialekty_po_kolei():
 
 
 def test_core_llm_wyczerpane_dialekty_rzucaja_zamiast_petli():
-    try:
-        _anthropic("egzotyk-2", [_Blad400(BLAD_DISABLED)] * 3 + ["ok"])
-    except _Blad400:
-        return
-    raise AssertionError("after all three variants the original error must propagate")
+    # 3 dialekty + pominiety `thinking` bez `effort` = 4 proby; piata byla by petla.
+    with pytest.raises(_Blad400):
+        _anthropic("egzotyk-2", [_Blad400(BLAD_DISABLED)] * 4 + ["ok"])
 
 
 def test_blad_disabled_nie_zdejmuje_structured_outputs():
@@ -185,11 +185,8 @@ def test_rdzen_nieznany_model_przechodzi_dialekty():
 
 
 def test_rdzen_wyczerpane_dialekty_rzucaja():
-    try:
-        _rdzen("egzotyk-5", [_Blad400(BLAD_DISABLED)] * 3 + ["ok"])
-    except _Blad400:
-        return
-    raise AssertionError("tlumacz_rdzen must not loop on thinking rejections")
+    with pytest.raises(_Blad400):
+        _rdzen("egzotyk-5", [_Blad400(BLAD_DISABLED)] * 4 + ["ok"])
 
 
 # --- 3. runtime nie mysli (tryb quality usuniety w 19.18) ----------------------

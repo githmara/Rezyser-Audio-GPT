@@ -1469,6 +1469,11 @@ def nadaj_tytuly_rozdzialom(
                     f"{naglowek}: "
                     f"{przepis_tytuly.etykieta_odrzucenie or '(Odrzucenie AI)'}"
                 )
+            elif not tytul_raw:
+                # Pusty tytuł wyglądałby w pliku jak „Rozdział 1: ” — mówimy wprost.
+                etykieta = przepis_tytuly.etykieta_blad_fragment or "(Błąd – {blad})"
+                tytuly.append(f"{naglowek}: " + etykieta.replace(
+                    "{blad}", i18n.t("rezyser.postprod_pusta_tresc")))
             else:
                 tytuly.append(f"{naglowek}: {tytul_raw}")
 

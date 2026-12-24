@@ -1007,6 +1007,10 @@ def wygeneruj_wizualizacje(
     # zmian po stronie panelu; bez tego gracz dostawał PUSTY dialog opisu.
     if stop_reason == cl.STOP_ODRZUCENIE:
         return TAG_ODRZUCENIA_AI
+    if not tekst.strip():
+        raise BladOdrzuceniaAI(
+            f"The model returned no description (stop_reason={stop_reason!r})."
+        )
     return tekst
 
 
@@ -1106,9 +1110,9 @@ def streszczaj_kontekst(
     # odmowa oznaczałaby bezpowrotną utratę kontekstu gry. Podnosimy błąd:
     # worker GUI ma `except Exception`, po którym gra zostaje nietknięta,
     # a alarm pamięci wraca przy kolejnej turze.
-    if stop_reason == cl.STOP_ODRZUCENIE or (
-        not tekst.strip() and stop_reason != "max_tokens"
-    ):
+    # Pusta treść = błąd niezależnie od `stop_reason`: do 19.23 `max_tokens` był
+    # tu wyjątkiem, a właśnie tak kończy model, który cały limit zużył na myślenie.
+    if stop_reason == cl.STOP_ODRZUCENIE or not tekst.strip():
         raise BladOdrzuceniaAI(
             "The model returned no summary (stop_reason="
             f"{stop_reason!r}). Refusing to collapse the game history into an "

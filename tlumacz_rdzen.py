@@ -201,9 +201,9 @@ TEMPERATURA_TLUMACZENIA = 0.0
 # chunk tłumaczenia potrafi generować kilka minut.
 TIMEOUT_OPENROUTER = 600.0
 
-# Odpowiednik `myslenie=True` na OpenRouterze (audyt 19.20): natywnie wysyłamy
-# adaptive bez effortu, czyli domyślny effort Sonnet 5.5 = `high`.
-MYSLENIE_RDZENIA_OPENROUTER = "high"
+# Effort dla `myslenie=True`, natywnie i przez OpenRoutera. Jawny, bo domyślny
+# zależy od modelu: `high` na Sonnecie 5.5, `medium` na modelach 5.6.
+MYSLENIE_RDZENIA = "high"
 
 
 # ---------------------------------------------------------------------------
@@ -574,11 +574,15 @@ def wywolaj_llm(
         # myślenie pominięte — płacimy za nie, a nie ma czego przeczytać ani
         # zapisać. Streszczenie trafia do `klient.myslenie_zapis`, gdy wołający
         # je zbiera (brat od akcentów, `skrypty/myslenie_akcent_*.md`).
+        # Effort JAWNIE: domyślny zależy od modelu (Sonnet 5.5 `high`, modele 5.6
+        # `medium`), a przegląd myślenia ma być tak samo głęboki na każdym.
         kwargs["thinking"] = dict(cl.MYSLENIE_CZYTELNE)
+        kwargs["output_config"]["effort"] = MYSLENIE_RDZENIA
     else:
         # „Bez myślenia" w dialekcie modelu: `between_tools` na Sonnet 5.5
-        # (`disabled` = 400), `disabled` na starszych — wiedza w `core_llm`.
-        cl.ustaw_thinking(kwargs, cl.thinking_bez_myslenia(model))
+        # (`disabled` = 400), `disabled` na starszych, a na modelach, które myślą
+        # zawsze (5.6) — effort `low` i zapas tokenów. Wiedza w `core_llm`.
+        cl.ustaw_dialekt(kwargs, model, cl.thinking_bez_myslenia(model), max_tokens)
         # `temperature` NIE jedzie do Anthropic (od 19.18: `anthropic` 2.x =
         # API 2026-10-21, które odrzuca parametry próbkowania na każdym
         # modelu, nawet domyślne i nawet przez `extra_body`; uzasadnienie
@@ -591,18 +595,22 @@ def wywolaj_llm(
     # wybór wołającego, więc 400 na nim leci wyżej.
     wyprobowane_thinking = [kwargs.get("thinking")]
     resp = None
+    schemat_ponowiony = False
     while klient.provider == cl.PROVIDER_ANTHROPIC:
         try:
             resp = klient.sdk.messages.create(**kwargs)
             klient.udane = True
+            if (getattr(resp, "stop_reason", None) == cl.STOP_SCHEMAT
+                    and not schemat_ponowiony):
+                schemat_ponowiony = True
+                continue
+            if not myslenie:
+                cl.zapamietaj_dialekt(model, wyprobowane_thinking)
             break
         except Exception as exc:  # noqa: BLE001 — degradujemy TYLKO rozpoznane 400
             if not myslenie and cl.czy_odrzucono_thinking(exc):
-                jest, wariant = cl.kolejny_wariant_bez_myslenia(
-                    model, wyprobowane_thinking)
-                if jest:
-                    wyprobowane_thinking.append(wariant)
-                    cl.ustaw_thinking(kwargs, wariant)
+                if cl.kolejny_payload_bez_myslenia(
+                        kwargs, model, wyprobowane_thinking, max_tokens):
                     continue
             # Model spoza baseline'u (`--model`) może nie znać `display` —
             # jedno ponowienie z gołym adaptive: myślenie zostaje, tylko bez
@@ -634,12 +642,12 @@ def wywolaj_llm(
         # gdy model go nie przyjmie, więc tolerancyjna naprawa składni zostaje
         # pasem bezpieczeństwa; `temperature` decyduje baseline po nazwie
         # natywnej modelu. `myslenie=True` mapujemy na `myslenie_dev` (audyt
-        # 19.20 — do tej pory przepadało i para szła na `low`): natywne adaptive
-        # bez effortu = domyślny effort Sonnet 5.5, czyli `high`. Model spoza
+        # 19.20 — do tej pory przepadało i para szła na `low`), ten sam effort
+        # co natywnie. Model spoza
         # Anthropic dostaje od `core_llm` `low` z ostrzeżeniem (nieczytelne).
         poprzedni_effort = getattr(klient, "myslenie_dev", "")
         if myslenie:
-            klient.myslenie_dev = MYSLENIE_RDZENIA_OPENROUTER
+            klient.myslenie_dev = MYSLENIE_RDZENIA
         try:
             surowa, stop = cl.wywolaj_llm(
                 klient, model=model, system=system, messages=kwargs["messages"],
@@ -659,6 +667,12 @@ def wywolaj_llm(
             + (wskazowka_limitu or "Reduce the chunk size and run again.")
             + (" Skipping this unit of work." if uciecie_mozna_pominac
                else " Aborted the ENTIRE run.")
+        )
+
+    if stop == cl.STOP_SCHEMAT:
+        raise RuntimeError(
+            f"{kod}: the model failed schema enforcement twice "
+            f"(stop_reason={cl.STOP_SCHEMAT!r}) — the response was discarded."
         )
 
     try:

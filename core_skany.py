@@ -217,6 +217,9 @@ _FILTRY_STRATNE = frozenset({"DCTDecode", "JPXDecode"})
 #: wyjścia, z zapasem. Hardkod świadomy — lista = zewnętrzny rejestr, jak
 #: `core_llm._MODELE_BEZ_TEMPERATURY`. Model spoza listy → „koszt nieznany".
 KOSZT_STRONY_USD: dict[str, float] = {
+    # 5.6 myśli zawsze (effort `low`): cena ta sama, wyjście z zapasem na myślenie.
+    "claude-sonnet-5-6": 0.016,
+    "claude-opus-5-6": 0.032,
     "claude-sonnet-5-5": 0.012,
     "claude-sonnet-5": 0.012,
     "claude-opus-5-5": 0.024,
@@ -233,6 +236,8 @@ KOSZT_STRONY_USD: dict[str, float] = {
 #: tekst strony, 2,2–2,6 znaku na token (ru, z `.docx` tego słownika).
 #: Cena za MTok (wejście, wyjście) — lustro tego samego cennika co wyżej.
 CENNIK_USD_MTOK: dict[str, tuple[float, float]] = {
+    "claude-sonnet-5-6": (2.0, 10.0),
+    "claude-opus-5-6": (4.0, 20.0),
     "claude-sonnet-5-5": (2.0, 10.0),
     "claude-sonnet-5": (2.0, 10.0),
     "claude-opus-5-5": (4.0, 20.0),

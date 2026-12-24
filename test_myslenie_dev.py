@@ -264,7 +264,7 @@ def test_rdzen_z_mysleniem_na_zapasie_openroutera_mapuje_effort():
                            nazwa_celu="Suomi", kod="fi", pozycje=[(1, "pole", "Dom")],
                            max_tokens=1000, myslenie=True)
     assert wynik == {1: "Talo"}
-    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": tr.MYSLENIE_RDZENIA_OPENROUTER}}
+    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": tr.MYSLENIE_RDZENIA}}
     assert klient.myslenie_dev == ""                  # przywrócone po wywołaniu
 
 
