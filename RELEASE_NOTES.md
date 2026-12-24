@@ -4,6 +4,52 @@ Release entries in reverse-chronological order. The section of a version is copi
 
 ---
 
+## 19.23.1 — patch release
+
+### What's new
+
+**Ready for AI models that always think.** Claude Sonnet 5.6 and Claude
+Opus 5.6 cannot switch their thinking off, and the thinking uses the same
+length limit as the answer. If you had entered one of them as the model in a
+recipe, 19.23.0 could return an empty answer or cut one off, with no
+error from the service: in our measurements short answers came back empty in
+6 of 8 tries, and a Tales turn was cut in 3 of 4. The application
+now asks these models for the lowest thinking effort and gives the thinking
+its own room and time on top of the limit for the answer. A newer
+model that the application does not know yet is recognized on the first call
+and handled the same way for the rest of the session. The same protection
+works through OpenRouter and other compatible services.
+
+The default model stays Claude Sonnet 5.5, and nothing changes for it. If you
+never edited the model in a recipe, you have nothing to do.
+
+**A failed answer format is retried once.** The new models can report that
+they could not keep to the required answer format. The application discards
+such an answer and asks once more, instead of using the damaged one.
+
+**Errors that were silent or confusing.** In Tales, an error during
+`/visualize` (for example a timeout) opened the crash window instead of
+the proper message; it now shows the message. In the Director, an empty
+answer in a prose mode ended with the success sound although nothing was
+saved; it is now reported as an error. In a file translation with AI, an
+empty answer for one part left a hole in the result, and resuming the
+translation did not fill it; the translation now stops at that part, and the
+next run continues from there.
+
+**Environment.** anthropic 2.25.0, openai 3.76.1, elevenlabs 2.86.0 and
+pyyaml 6.0.5, checked with the called signatures, the full test set and live
+calls through Anthropic, OpenRouter and ElevenLabs; fonttools 4.69.1 and
+markdown 3.11.4 stay current. The ElevenLabs package now
+requires the `cryptography` library, so the installed application is about
+6 MB larger.
+
+### Planned or deferred
+
+- wxPython 4.4 and pypdfium2 5.16 wait for the next minor release, because
+  they change the interface toolkit and the PDF reading.
+
+---
+
 ## 19.23.0 — minor release
 
 ### What's new

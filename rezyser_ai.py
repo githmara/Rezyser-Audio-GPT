@@ -1378,6 +1378,10 @@ def generuj_fragment(
 # Postprodukcja: nadawanie tytułów rozdziałom
 # =============================================================================
 
+# Gdy przepis nie ma `etykieta_blad_fragment` (każda z 9 paczek ją ma).
+_ETYKIETA_BLEDU_AWARYJNA = "(Błąd – {blad})"
+
+
 def nadaj_tytuly_rozdzialom(
     klient: Any,
     przepis_tytuly: pr.PrzepisRezysera,
@@ -1471,7 +1475,7 @@ def nadaj_tytuly_rozdzialom(
                 )
             elif not tytul_raw:
                 # Pusty tytuł wyglądałby w pliku jak „Rozdział 1: ” — mówimy wprost.
-                etykieta = przepis_tytuly.etykieta_blad_fragment or "(Błąd – {blad})"
+                etykieta = przepis_tytuly.etykieta_blad_fragment or _ETYKIETA_BLEDU_AWARYJNA
                 tytuly.append(f"{naglowek}: " + etykieta.replace(
                     "{blad}", i18n.t("rezyser.postprod_pusta_tresc")))
             else:
@@ -1497,7 +1501,7 @@ def nadaj_tytuly_rozdzialom(
                 komunikat = i18n.t("rezyser.err_kontekst")
             else:
                 komunikat = str(exc)
-            etykieta_bledu = przepis_tytuly.etykieta_blad_fragment or "(Błąd – {blad})"
+            etykieta_bledu = przepis_tytuly.etykieta_blad_fragment or _ETYKIETA_BLEDU_AWARYJNA
             tytuly.append(f"{naglowek}: {etykieta_bledu.replace('{blad}', komunikat)}")
             return WynikTytulowania(
                 tytuly=tytuly,
