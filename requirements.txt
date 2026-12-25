@@ -58,10 +58,16 @@
 # Komentarze przy pakietach niżej, mówiące o „kanonie zachowawczym” i „bilecie
 # powrotnym”, opisują wstrzymania postawione według starego kanonu.
 
-# GUI całej aplikacji. 4.4 to następna linia minorowa fundamentu — podmiana
+# GUI całej aplikacji. 4.5 to następna linia minorowa fundamentu — podmiana
 # wymaga przejścia po panelach z czytnikiem ekranu, nie samego builda.
 # Na 4.3.1 (wxWidgets 3.3.3) przejście zaliczone przy migracji środowiska.
-wxpython<4.4  # hold: 19.18.0
+# 19.24 (środowisko): 4.3.2 → 4.4.0 (wxWidgets 3.4.0) — migawka okna głównego
+# i sześciu paneli w pl/is/ru: 675 kontrolek z etykietą, stylem, dymkiem,
+# pozycjami list, rozmiarem oraz nazwą i rolą MSAA identyczne przed i po, menu
+# też; próbny build OK. Zmiana 4.4, na którą trzeba uważać: obiekt zdarzenia
+# trzymany po wyjściu z handlera i usunięta pozycja menu/sizera rzucają teraz
+# RuntimeError. Przejście z czytnikiem ekranu należy do maintainera.
+wxpython<4.5  # hold: 19.24.0
 # Silnik AI całego runtime'u (`core_llm`). Granica na linii majorowej (grupa B).
 # Przejście 0.x → 1.x kosztowało JEDNĄ zmianę: `temperature` wypadła z sygnatury
 # `messages.create` i jechała przez `extra_body`.
@@ -117,7 +123,10 @@ python-docx
 # 19.18 (środowisko): 5.15.2 — 12 PDF-ów / 39 stron, surowy tekst i wynik
 # `core_pdf.wyciagnij` bajt w bajt jak na 5.14.0. W tej próbce nie było dywizu
 # dzielenia, więc kod U+FFFE na 5.15 NIE jest zmierzony ponownie.
-pypdfium2<5.16  # hold: 19.18.0
+# 19.24 (środowisko): 5.15.2 → 5.16.0 — 46 PDF-ów (do 40 stron z każdego):
+# surowy tekst i wynik `core_pdf.wyciagnij` identyczne przed i po; w próbce było
+# 14 dywizów dzielenia, więc kod U+FFFE jest zmierzony także na 5.16.
+pypdfium2<5.17  # hold: 19.24.0
 # Naprawa zniekształconej warstwy tekstu PDF z osadzonego fontu (`core_pdf`,
 # od 19.15): czytamy program fontu TrueType z PDF-a i odwracamy jego `cmap`
 # / nazwy `post`. Wołamy `TTFont(lazy=True)`, `getBestCmap`, `getGlyphOrder`
@@ -177,7 +186,10 @@ packaging
 # `--waliduj` zielone.
 # 19.23.1: wersja bez zmian (3.11.4 = najnowsza na PyPI), data odnowiona razem
 # z ATA 2.2.5 (ta sama wersja i granica); regeneracja `docs/` bez diffu.
-markdown<3.12  # hold: 19.23.1
+# 19.24 (środowisko): 3.11.4 → 3.11.5 — regeneracja `docs/` bez diffu. Ta sama
+# wersja w ATA 2.3.0 (102 rendery bajtowo identyczne). Ponowny audyt całego
+# środowiska 2026-12-25 po tym upgradzie: 19 pakietów aktualnych, 0 decyzji.
+markdown<3.12  # hold: 19.24.0
 # openai — dwaj konsumenci, obaj żywi:
 #   1. RUNTIME aplikacji, od v18.4: wybór dostawcy AI. Przy
 #      `LLM_PROVIDER=openai_compat` (README, manual KROK 2B) `core_llm.zbuduj_klienta`

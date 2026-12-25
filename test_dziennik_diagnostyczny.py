@@ -129,7 +129,7 @@ def test_setfocus_na_wylaczonej_kontrolce_trafia_do_pliku(dziennik):
     tresc = _tresc(dziennik)
     assert dd.MARKER in tresc
     assert "wx.DEBUG (SetFocus)" in tresc and "0x00000057" in tresc
-    # Pozycja w źródłach wx jest względna — nie jest ścieżką do wycięcia.
+    # Pozycja w źródłach wx zostaje (wx ≤4.3: względna, 4.4: skrócony ogon).
     assert "window.cpp" in tresc
 
 
@@ -167,10 +167,25 @@ def test_oczysc_usuwa_sciezki_bezwzgledne(sciezka):
     assert wynik == "plik <path>"
 
 
-def test_oczysc_zostawia_pozycje_w_zrodlach_wx_i_przycina():
+def test_oczysc_zostawia_wzgledna_pozycje_w_zrodlach_wx():
     pozycja = ".." + BS + ".." + BS + "src" + BS + "msw" + BS + "window.cpp(557)"
     assert dd.oczysc(pozycja + ": 'SetFocus' failed") == pozycja + ": 'SetFocus' failed"
     assert dd.oczysc("a\nb") == "a b"
+
+
+def test_oczysc_skraca_bezwzgledna_pozycje_w_zrodlach_wx():
+    # wxPython 4.4 (CMake): `__FILE__` z maszyny budującej koło (zmierzone).
+    ogon = "src" + BS + "msw" + BS + "window.cpp(557): 'SetFocus' failed"
+    przed = "D:" + BS + BS.join(["a", "Phoenix", "ext", "wxWidgets"]) + BS
+    assert dd.oczysc(przed + ogon) == ogon
+    # Ścieżka użytkownika nie przechodzi tą furtką: ani w dalszej części
+    # komunikatu, ani jako plik w katalogu o tej samej nazwie.
+    prywatna = "C:" + BS + BS.join(["Users", "jan", "wxWidgets", "src", TAJNY_PLIK])
+    assert dd.oczysc(prywatna) == "<path>"
+    assert dd.oczysc(przed + ogon + ": " + prywatna) == ogon + ": <path>"
+
+
+def test_oczysc_przycina():
     assert len(dd.oczysc("x" * 1000)) == 300
 
 

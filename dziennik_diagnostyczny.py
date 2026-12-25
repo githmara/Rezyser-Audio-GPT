@@ -91,6 +91,15 @@ _SCIEZKA = re.compile(
     + "|(?<![" + _BS + "w.])/(?:home|Users)/)"
     + "[^'\"<>|" + chr(10) + chr(13) + "]*"
 )
+# Komunikat wx zaczyna się od pozycji w JEGO źródłach. Od wxPythona 4.4 (budowa
+# CMake'iem) to ścieżka bezwzględna z maszyny budującej koło, więc `_SCIEZKA`
+# zjadała ją razem z numerem linii, czyli jedynym tropem do miejsca błędu.
+# Zostaje sam ogon od `src`/`include`; część przed `wxWidgets` znika jak dotąd.
+_ZRODLO_WX = re.compile(
+    "^[A-Za-z]:[" + re.escape(_BS) + "/][^'\"<>|:" + chr(10) + chr(13) + "]*["
+    + re.escape(_BS) + "/]wxWidgets[" + re.escape(_BS) + "/]"
+    + "((?:src|include)[A-Za-z0-9_." + re.escape(_BS) + "/-]*[.](?:cpp|h)[(][0-9]+[)]: )"
+)
 
 _blokada = threading.RLock()
 _stan = {
@@ -120,7 +129,8 @@ def sciezka_pliku() -> str:
 
 def oczysc(tekst: object, maks: int = _MAKS_DLUGOSC_TEKSTU) -> str:
     """Tekst bez ścieżek i nowych linii, przycięty do ``maks`` znaków."""
-    tekst = _SCIEZKA.sub("<path>", str(tekst))
+    tekst = _ZRODLO_WX.sub(lambda m: m.group(1), str(tekst))
+    tekst = _SCIEZKA.sub("<path>", tekst)
     tekst = " ".join(tekst.split())
     if len(tekst) > maks:
         tekst = tekst[: maks - 1] + "…"
