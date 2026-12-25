@@ -126,12 +126,11 @@ NARZEDZIA_AKCENTOW = ("oczyszczenie.yaml", "oczyszczenie_bez_liczb.yaml",
 
 TRYB_SILNIKA = "Rezyser"      # `core_poliglota._FOLDER_DLA_TRYBU["Rezyser"] == "akcenty"`
 
-MODEL_DOMYSLNY = "claude-sonnet-5-5"
+MODEL_DOMYSLNY = "claude-sonnet-5-6"
 MAX_TOKENS_OUT = 16_000
 
-# Limit mikrocallu o polską nazwę języka — świadomie CIASNY, bo pełni rolę
-# BRAMKI: odpowiedź dłuższa niż jedno słowo ma zostać ucięta, a nie wrócić.
-# Wyprowadzenie liczby (pomiar) → docstring `_nazwa_pl_z_modelu`.
+# Limit mikrocallu o polską nazwę języka: sama odpowiedź to 24–26 tokenów
+# (koperta JSON-a ~18), zapas na myślenie dolicza `core_llm`.
 MAX_TOKENS_NAZWA_PL = 48
 
 
@@ -1070,20 +1069,9 @@ def _nazwa_pl_z_modelu(klient: Any, kod: str, *, model: str) -> str:
     odrzucamy z głośną notą — lepiej pominąć kierunek `do-nowego` niż nazwać
     pliki czymś, czego użytkownik nie wpisze w Księdze Świata.
 
-    LIMIT TOKENÓW JEST TU BRAMKĄ, nie zabezpieczeniem (v18.30.0). Zmierzone na
-    `claude-sonnet-5` (structured outputs, `thinking=disabled`): poprawna
-    odpowiedź kosztuje 24–26 tokenów wyjścia — bo koperta JSON-a
-    (``{"translations":[{"id":0,"target":"…"}]}``) zjada ~18, a sama nazwa 2–6.
-    Dawny limit 200 dawał ~8× zapasu, więc dwa-trzy zdania tłumaczenia się
-    modelu wracały KOMPLETNE i poprawnym JSON-em: `stop_reason` nigdy nie
-    stawał się `max_tokens`, `SystemExit` nie miał jak paść, a odrzucenie
-    spadało na walidację `len(surowa.split()) != 1` niżej. Przy 48 (≈2×
-    zmierzone maksimum) jednowyrazowa nazwa mieści się z zapasem, a KAŻDA
-    odpowiedź z preambułą jest ucięta → niekompletny JSON → `SystemExit`
-    z `wskazowka_limitu` napisaną dokładnie pod ten scenariusz. Nie schodzimy
-    do 32 z mikrocallu ISO w `tlumacz_ai`: tamten zwraca goły tekst i koperty
-    nie płaci. **Ciasny limit jest bezpieczny WYŁĄCZNIE przy `myslenie=False`**
-    — patrz ostrzeżenie w `tlumacz_rdzen.wywolaj_llm`.
+    Od 19.24 limit tokenów NIE jest tu bramką: model myśli i `core_llm` dolicza
+    do limitu zapas, więc zdanie tłumaczenia się modelu wraca kompletne. Odrzuca
+    je walidacja jednego słowa niżej.
     """
     endonim = tlumacz_rdzen.natywna_nazwa(DICT_DIR, kod)
     system, pozycje = _PROMPT_NAZWY_PL(kod, endonim if endonim != kod else "")
@@ -1093,12 +1081,12 @@ def _nazwa_pl_z_modelu(klient: Any, kod: str, *, model: str) -> str:
             nazwa_celu=endonim or kod, kod=kod, pozycje=pozycje,
             max_tokens=MAX_TOKENS_NAZWA_PL,
             wskazowka_limitu="The answer is a single word — a hit limit means the "
-                             "model started explaining itself.",
-            myslenie=False, uciecie_mozna_pominac=True)
+                             "model spent the whole budget thinking or explaining.",
+            uciecie_mozna_pominac=True)
     except (RuntimeError, SystemExit) as exc:
         # Rdzeń rodziny sygnalizuje wpadkę chunku `RuntimeError`, a uciętą
         # odpowiedź / niekompletny JSON — `SystemExit`. Tu liczymy się z obiema:
-        # ta funkcja podaje `max_tokens=200` i własną `wskazowka_limitu`, więc
+        # ta funkcja podaje ciasny `max_tokens` i własną `wskazowka_limitu`, więc
         # uderzenie w limit jest przewidziane, a ma pominąć kierunek
         # `do-nowego`, nie zabić całego przebiegu (audyt 2026-09-08, N2).
         print(f"❌ {kod}: LLM error while asking for the Polish language name — {exc}")
@@ -1656,6 +1644,7 @@ def generuj_pare(
         if zarzuty:
             pola_proby["previous_attempt_problems"] = zarzuty
             print(f"🔁 {paczka}/{akcent}: powtórka z {len(zarzuty)} zarzutami…")
+        dziennik = klient.myslenie_zapis
         klient.myslenie_zapis = []
         try:
             odpowiedzi = tlumacz_rdzen.wywolaj_llm(
@@ -1665,21 +1654,18 @@ def generuj_pare(
                 wskazowka_limitu="The rule table is short — if the limit was hit, the "
                                  "model most likely started commenting.",
                 kontekst_paczki=kontekst or None, pola_payloadu=pola_proby,
-                myslenie=True, uciecie_mozna_pominac=True)
+                uciecie_mozna_pominac=True)
         except (RuntimeError, SystemExit) as exc:
             # `SystemExit` z rdzenia = ucięta odpowiedź. Dla tego callu NIE jest
             # to sygnał konfiguracyjny (własna `wskazowka_limitu` mówi wprost:
             # tabela reguł jest krótka, więc uderzenie w limit znaczy, że model
             # zaczął komentować) — a jednostką pracy jest PARA, którą wolno
-            # pominąć. Tym bardziej że to jedyny call rodziny z `myslenie=True`,
-            # więc myślenie adaptacyjne zjada mu ten sam budżet 16k co odpowiedzi
-            # (patrz `tlumacz_rdzen.wywolaj_llm`) — uderzenie w limit jest tu
-            # BARDZIEJ prawdopodobne niż u braci (v18.30.0).
+            # pominąć.
             print(f"❌ {paczka}/{akcent}: LLM error — {exc}")
             return False
         finally:
             zebrane = klient.myslenie_zapis
-            klient.myslenie_zapis = None
+            klient.myslenie_zapis = dziennik
             if zebrane:
                 myslenie_prob.append((proba, zebrane))
                 _zapisz_myslenie_pary(paczka, akcent, myslenie_prob)

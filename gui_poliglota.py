@@ -43,6 +43,7 @@ import core_llm as cl
 import core_markdown
 import core_pdf
 import dziennik_diagnostyczny as dziennik
+import dziennik_myslenia
 import core_poliglota
 import core_skany
 import core_zastepcze
@@ -466,7 +467,8 @@ class PoliglotaPanel(wx.Panel):
             # v18.4 provider-agnostic (przez core_llm): domyślnie Anthropic Claude,
             # a przy LLM_PROVIDER=openai_compat dowolny endpoint zgodny z OpenAI
             # (od v19.11 także LLM_PROVIDER=openrouter).
-            self._client = cl.zbuduj_klienta(cl.wczytaj_konfiguracje())
+            self._client = dziennik_myslenia.podlacz(
+                cl.zbuduj_klienta(cl.wczytaj_konfiguracje()), "poliglota")
             self._api_dostepne = self._client is not None
 
     # ==================================================================

@@ -10,7 +10,7 @@ JEDNĄ ścieżką kodu, bez utrzymywania osobnej integracji per provider.
 
 Od v19.11 OpenRouter ma WŁASNĄ gałąź (``LLM_PROVIDER=openrouter``): ta sama drabina
 co compat, ale stały adres, osobny klucz ``OPENROUTER_API_KEY``, mapowanie modelu
-z przepisu (``claude-sonnet-5-5`` → ``anthropic/claude-sonnet-5.5``) i schemat JSON
+z przepisu (``claude-sonnet-5-6`` → ``anthropic/claude-sonnet-5.6``) i schemat JSON
 przez ``response_format``. Z tej gałęzi korzysta też fallback autotłumaczy.
 
 Zasada: **Anthropic / Claude = domyślny, rekomendowany filar jakości** (prompty są pod
@@ -122,7 +122,7 @@ class BladModeluLLM(BladLLM):
                 f"The endpoint does not know the model '{self.model}'. If the "
                 "engine was just migrated to a new Claude model, OpenRouter may "
                 "not list it yet — set LLM_MODEL in golden_key.env to a model "
-                "it does list (e.g. anthropic/claude-sonnet-5.5)."
+                "it does list (e.g. anthropic/claude-sonnet-5.6)."
             )
 
 
@@ -184,7 +184,7 @@ class KonfiguracjaLLM:
     Pola ``base_url``/``model`` mają znaczenie wyłącznie dla ``openai_compat``
     (``model`` także dla ``openrouter``, gdzie jest OPCJONALNY — patrz
     :func:`model_dla_openroutera`). W trybie ``anthropic`` model bierze się
-    z YAML przepisu (``claude-sonnet-5-5``).
+    z YAML przepisu (``claude-sonnet-5-6``).
     """
 
     provider: str = DOMYSLNY_PROVIDER
@@ -243,7 +243,7 @@ _MYSLNIK_WERSJI = re.compile(r"(?<=\d)-(?=\d)")
 
 
 def model_dla_openroutera(mdl: str) -> str:
-    """Id modelu z przepisu → id OpenRoutera: ``claude-sonnet-5-5`` → ``anthropic/claude-sonnet-5.5``.
+    """Id modelu z przepisu → id OpenRoutera: ``claude-sonnet-5-6`` → ``anthropic/claude-sonnet-5.6``.
 
     Przepisy Reżysera (YAML ``model:``) i stałe ``MODEL_*`` zawsze nazywają model
     Anthropic, więc prefiks ``anthropic/`` jest stały. OpenRouter pisze numer
@@ -267,7 +267,7 @@ def model_natywny(mdl: str) -> str:
     """Odwrotność :func:`model_dla_openroutera` dla modeli Anthropic (dla baseline'ów).
 
     Listy :data:`_MODELE_BEZ_TEMPERATURY` i dialektów „bez myślenia" znają nazwy
-    natywne (``claude-sonnet-5-5``), więc decyzja o ``temperature`` na OpenRouterze
+    natywne (``claude-sonnet-5-6``), więc decyzja o ``temperature`` na OpenRouterze
     pyta je o model w tej postaci. Id spoza ``anthropic/`` wraca bez zmian.
     """
     if not mdl.startswith("anthropic/"):
@@ -284,7 +284,7 @@ class KlientLLM:
 
     ``model_override`` (z ``LLM_MODEL``) służy trybom ``openai_compat`` i
     ``openrouter`` — nadpisuje nazwę modelu z przepisu YAML (na cudzym endpoincie
-    ``claude-sonnet-5-5`` nie istnieje). W trybie Anthropic runtime zostawia go
+    ``claude-sonnet-5-6`` nie istnieje). W trybie Anthropic runtime zostawia go
     pustym (model z przepisu); ustawia go tylko zapas autotłumaczy z trybu
     OpenRouter, żeby ``anthropic/claude-opus-5.5`` z ``LLM_MODEL`` został Opusem.
     """
@@ -301,19 +301,12 @@ class KlientLLM:
     # „na starcie" (zły klucz — automat) od 401 „w trakcie" (klucz unieważniony
     # po udanych chunkach — przełączenie na inne konto wymaga zgody).
     udane: bool = False
-    # Effort myślenia (v19.20, WYŁĄCZNIE dev-tooling — runtime GUI go nie
-    # ustawia, pilnuje tego `test_thinking_dialekty.py`). Pusty = „bez
-    # myślenia” jak dotąd; np. `"high"` = Anthropic `thinking: adaptive` +
-    # `output_config.effort`, OpenRouter `reasoning.effort`. Ustawia go
-    # `buduj_wielojezyczne_docs.py`. Przełączenie na zapas go NIE zeruje:
-    # to cecha wołającego, nie konta.
-    myslenie_dev: str = ""
-    # Czytelne myślenie (v19.20, dev-only jak `myslenie_dev`): lista → każde
-    # udane wywołanie dopisuje streszczenie myślenia modelu (Anthropic: bloki
-    # `thinking` przy `display: "summarized"`; OpenRouter: `message.reasoning`).
-    # `None` = nie zbieramy. Płacimy za myślenie, więc ma być do przeczytania
-    # obok wyniku — `_docs` zapisuje je jako `skrypty/myslenie_*.md`.
-    myslenie_zapis: list[str] | None = None
+    # Czytelne myślenie: odbiorca z metodą `append(str)` — każde wywołanie, które
+    # myślało, dopisuje streszczenie (Anthropic: bloki `thinking` przy
+    # `display: "summarized"`; OpenRouter: `message.reasoning`). Aplikacja
+    # i autotłumacze podają `dziennik_myslenia.DziennikMyslenia`, `_docs`
+    # i `_akcenty` zwykłą listę na czas sekcji / pary. `None` = nie zbieramy.
+    myslenie_zapis: Any = None
 
     def przelacz_na(self, inny: "KlientLLM") -> None:
         """Podmienia klienta W MIEJSCU, żeby każdy, kto trzyma referencję, jechał dalej nowym.
@@ -379,7 +372,6 @@ def przelacz_na_zapas(klient: KlientLLM, exc: Exception) -> bool:
         return False
     klient.przelacz_na(nowy)
     return True
-
 
 
 def zbuduj_klienta(konfig: KonfiguracjaLLM) -> "KlientLLM | None":
@@ -636,7 +628,7 @@ _POWODY_ODRZUCENIA = ("safety", "brak_informacji", "niejednoznacznosc", "inne")
 # dla determinizmu na modelu, który jej nie honoruje). Baseline + autocache
 # poniżej zostały wspólne dla runtime'u i dev-toolingu — jeden plik nauki.
 # Do v18.22 degradacja `temperature` była REAKTYWNA: wysyłamy z przepisu →
-# 400 → ponawiamy bez. Na dziś domyślny model runtime'u (`claude-sonnet-5-5`)
+# 400 → ponawiamy bez. Na dziś domyślny model runtime'u (`claude-sonnet-5-6`)
 # NIE honoruje `temperature` w ogóle, więc ten scenariusz zachodził przy KAŻDYM
 # wywołaniu — czyli każda generacja płaciła dodatkowym round-tripem HTTP
 # (samo 400 to błąd walidacji przed inferencją, więc bez kosztu tokenów, ale
@@ -665,6 +657,7 @@ _MODELE_BEZ_TEMPERATURY: tuple[str, ...] = (
     # `claude-sonnet-5-5` łapie też prefiks niżej — wpis jawny, żeby nikt
     # nie musiał wiedzieć o kolizji prefiksów (ani jej przypadkiem zepsuć).
     "claude-sonnet-5-5",
+    "claude-sonnet-5-6",
     "claude-sonnet-5",
 )
 
@@ -830,26 +823,27 @@ def _co_odrzucono(exc: Exception) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# „Bez myślenia" zależy od modelu (migracja na Sonnet 5.5, v19.9)
+# Myślenie modelu: runtime i autotłumacze myślą (v19.24), dialekty zapasowe
 # ---------------------------------------------------------------------------
-# Runtime i rodzina autotłumaczy chodzą BEZ rozszerzonego myślenia (proza/JSON,
-# prompty dostrojone pod brak reasoningu — patrz uwaga przy `thinking` niżej).
-# Do Sonnet 5 wyrażało się to jednym payloadem `{"type": "disabled"}`. Od Sonnet
-# 5.5 są TRZY rozłączne dialekty i każdy model przyjmuje dokładnie jeden:
+# Decyzja maintainera 2026-12-25, zastępuje „myślenie tylko w dev-tools"
+# z 2026-11-12: nowe modele i tak myślą zawsze, więc każde wywołanie do
+# Anthropic wysyła `thinking: adaptive` ze streszczeniem do przeczytania
+# i jawny effort `EFFORT_MYSLENIA`. Pomiar (`skrypty/pomiar_effort_2026-12-25.md`,
+# Sonnet 5.6): `medium` nie jest wolniejszy od dawnego 5.5 bez myślenia, `high`
+# nie dał nic ponad `medium`, a proza kosztowała na nim dwa razy tyle.
+#
+# Model, który adaptive ODRZUCI (4.5 i starsze, wpisany przez reżysera w YAML),
+# schodzi na dialekt „bez myślenia". Są trzy i każdy model przyjmuje dokładnie
+# jeden:
 #   * `disabled`       — Sonnet 5, Opus 5 (≤ high), 4.x, Haiku 4.5;
 #   * `between_tools`  — WYŁĄCZNIE Sonnet 5.5 (`disabled` = 400). Myślenie tylko
-#                        między wywołaniami narzędzi, a narzędzi nie używamy, więc
-#                        to ścisły odpowiednik dawnego `disabled`. Żadnych innych
-#                        pól w `thinking`, effort ≤ `high` (nie wysyłamy go);
+#                        między wywołaniami narzędzi, a narzędzi nie używamy;
 #   * pominięty param  — Opus 5.5, Sonnet i Opus 5.6, Fable, Mythos: myślenia
-#                        nie da się wyłączyć, każda jawna konfiguracja poza
-#                        adaptive to 400. Tu „bez myślenia" nie istnieje, więc
-#                        :func:`ustaw_dialekt` wysyła najniższy effort i dolicza
-#                        zapas tokenów (patrz `ZAPAS_TOKENOW_MYSLENIA_RUNTIME`).
+#                        nie da się wyłączyć.
 # Hardkod z tego samego powodu co `_MODELE_BEZ_TEMPERATURY`: lustro cudzej
-# macierzy modeli. Model spoza list (np. wpisany przez reżysera w YAML) dostaje
-# `disabled`, a gdy API go odrzuci, :func:`kolejny_wariant_bez_myslenia` podaje
-# następny wariant — drabina przejdzie wszystkie trzy, zanim się podda.
+# macierzy modeli. Model spoza list dostaje `disabled`, a gdy API go odrzuci,
+# :func:`kolejny_wariant_bez_myslenia` podaje następny wariant — drabina
+# przejdzie wszystkie trzy, zanim się podda.
 # UWAGA na prefiksy: `claude-sonnet-5-5` zaczyna się od `claude-sonnet-5`, więc
 # listy sprawdzamy od najbardziej szczegółowej.
 _MODELE_BETWEEN_TOOLS: tuple[str, ...] = (
@@ -863,33 +857,36 @@ _MODELE_BEZ_WYLACZANIA_MYSLENIA: tuple[str, ...] = (
     "claude-mythos-5",
 )
 
-#: Dialekt USTALONY w tej sesji dla modelu spoza list (nowa generacja wpisana
-#: w YAML przed naszą aktualizacją). Bez tej pamięci każde wywołanie płaciłoby
-#: dwoma jałowymi 400 (zmierzone 2026-12-24 na Sonnecie 5.6).
+#: Dialekt USTALONY w tej sesji dla modelu spoza list, który odrzucił adaptive.
+#: Bez tej pamięci każde wywołanie płaciłoby jałowymi 400.
 _DIALEKT_SESJI: dict[str, dict[str, str] | None] = {}
 
-#: Modele, które myślą zawsze i odrzuciły pole ``effort`` w tej sesji.
+#: Modele, które myślą, ale odrzuciły pole ``effort`` w tej sesji.
 _BEZ_EFFORTU: set[str] = set()
 
-#: Runtime na modelu, który myśli ZAWSZE: najniższy effort i osobny budżet na
-#: myślenie. Myślenie WSPÓŁDZIELI `max_tokens` z odpowiedzią, a limity runtime'u
-#: dobrano pod samą odpowiedź. Zmierzone 2026-12-24 na Sonnecie 5.6 z domyślnym
-#: `medium` (`skrypty/pomiar_modele_5_6.py`): kod języka (limit 16) wracał pusty
-#: w 6 z 8 prób, a tura Opowieści (limit 2000, do 730 tokenów myślenia) ucinała
-#: się w 3 z 4. Sam `low` nie wystarcza: limit 16 dalej bywał pusty, tura
-#: zużywała do 390 (natywnie) i 447 (OpenRouter) tokenów myślenia. Zapas to
-#: LIMIT, nie koszt — płacimy za tokeny faktycznie wygenerowane. 16000 + 4096
-#: mieści się pod progiem 21 333, od którego SDK Anthropic żąda streamingu.
-EFFORT_RUNTIME = "low"
-ZAPAS_TOKENOW_MYSLENIA_RUNTIME = 4096
-ZAPAS_CZASU_MYSLENIA_RUNTIME = 60.0
+#: Effort każdego wywołania, natywnie i przez OpenRoutera. Jawny, bo domyślny
+#: zależy od modelu (`high` na Sonnecie 5.5, `medium` na modelach 5.6).
+EFFORT_MYSLENIA = "medium"
+#: Effort tam, gdzie myślenia nie da się przeczytać (:func:`mysli_czytelnie`):
+#: nieczytelnego nie podbijamy (reguła maintainera 2026-11-17).
+EFFORT_NIECZYTELNY = "low"
+
+#: Osobny budżet na myślenie, które WSPÓŁDZIELI `max_tokens` z odpowiedzią,
+#: a limity wołających dobrano pod samą odpowiedź. Bez zapasu Sonnet 5.6 oddawał
+#: pusty kod języka (limit 16) w 6 z 8 prób i ucinał turę Opowieści w 3 z 4
+#: (`skrypty/pomiar_modele_5_6.py`). Największe zmierzone przekroczenie limitu
+#: na `medium` to 477 tokenów. Zapas to LIMIT, nie koszt — płacimy za tokeny
+#: faktycznie wygenerowane. 16000 + 4096 mieści się pod progiem 21 333, od
+#: którego SDK Anthropic żąda streamingu.
+ZAPAS_TOKENOW_MYSLENIA = 4096
+ZAPAS_CZASU_MYSLENIA = 60.0
+
+#: `display: "summarized"` jest WARUNKIEM sensu: domyślne `omitted` zwraca bloki
+#: `thinking` z pustym tekstem — opłacone i nieczytelne (sonda 2026-11-16).
+MYSLENIE_CZYTELNE: dict[str, str] = {"type": "adaptive", "display": "summarized"}
 
 THINKING_WYLACZONE: dict[str, str] = {"type": "disabled"}
 THINKING_MIEDZY_NARZEDZIAMI: dict[str, str] = {"type": "between_tools"}
-
-# Runtime NIE myśli (19.18): tryb quality tłumacza AI usunięty decyzją
-# maintainera — myślenie zostaje w dev-tools (`tlumacz_rdzen`, `myslenie=`).
-# Uzasadnienie przy `_wywolaj_anthropic`.
 
 
 def thinking_bez_myslenia(mdl: str) -> dict[str, str] | None:
@@ -935,23 +932,48 @@ def mysli_zawsze(mdl: str) -> bool:
     return thinking_bez_myslenia(model_natywny(mdl)) is None
 
 
+def ustaw_payload_startowy(
+    kwargs: dict[str, Any], mdl: str, max_tokens: int,
+) -> list[dict[str, str] | None]:
+    """Pierwszy payload wywołania Anthropic; zwraca listę wypróbowanych wariantów.
+
+    Czytelne myślenie z :data:`EFFORT_MYSLENIA`, a dla modelu, który w tej sesji
+    już je odrzucił, od razu jego dialekt. ``max_tokens`` = limit WOŁAJĄCEGO
+    (bez zapasu). Wspólne dla obu klientów Anthropic (tu i `tlumacz_rdzen`).
+    """
+    if mdl in _DIALEKT_SESJI:
+        ustaw_dialekt(kwargs, mdl, thinking_bez_myslenia(mdl), max_tokens)
+    else:
+        ustaw_thinking(kwargs, dict(MYSLENIE_CZYTELNE))
+        _ustaw_effort(kwargs, mdl)
+        kwargs["max_tokens"] = max_tokens + ZAPAS_TOKENOW_MYSLENIA
+    return [kwargs.get("thinking")]
+
+
+def _ustaw_effort(kwargs: dict[str, Any], mdl: str) -> None:
+    if mdl in _BEZ_EFFORTU:
+        zdejmij_z_output_config(kwargs, "effort")
+    else:
+        kwargs.setdefault("output_config", {})["effort"] = EFFORT_MYSLENIA
+
+
 def ustaw_dialekt(
     kwargs: dict[str, Any], mdl: str, wariant: dict[str, str] | None, max_tokens: int,
 ) -> None:
-    """Cały payload „bez myślenia": ``thinking`` + ``effort`` + ``max_tokens``.
+    """Payload po odrzuconym adaptive: ``thinking`` + ``effort`` + ``max_tokens``.
 
-    ``wariant=None`` (model myśli zawsze) → :data:`EFFORT_RUNTIME` i zapas tokenów.
+    ``wariant=None`` (model myśli zawsze) → :data:`EFFORT_MYSLENIA` i zapas tokenów.
     Każdy inny wariant naprawdę wyłącza myślenie, więc zdejmuje jedno i drugie —
     drabina dialektów może przejść w obie strony. ``max_tokens`` = limit
     WOŁAJĄCEGO (bez zapasu), dzięki czemu zapas nie sumuje się przy ponowieniach.
     """
     ustaw_thinking(kwargs, wariant)
-    if wariant is None and mdl not in _BEZ_EFFORTU:
-        kwargs.setdefault("output_config", {})["effort"] = EFFORT_RUNTIME
+    if wariant is None:
+        _ustaw_effort(kwargs, mdl)
     else:
         zdejmij_z_output_config(kwargs, "effort")
     kwargs["max_tokens"] = max_tokens + (
-        ZAPAS_TOKENOW_MYSLENIA_RUNTIME if wariant is None else 0)
+        ZAPAS_TOKENOW_MYSLENIA if wariant is None else 0)
 
 
 def zdejmij_z_output_config(kwargs: dict[str, Any], pole: str) -> None:
@@ -966,15 +988,18 @@ def zdejmij_z_output_config(kwargs: dict[str, Any], pole: str) -> None:
 
 def kolejny_payload_bez_myslenia(
     kwargs: dict[str, Any], mdl: str, wyprobowane: list[dict[str, str] | None],
-    max_tokens: int,
+    max_tokens: int, exc: Exception,
 ) -> bool:
     """Po 400 o myśleniu: następny payload. ``False`` = nie ma czego próbować.
 
-    Wspólne dla obu klientów Anthropic (tu i `tlumacz_rdzen`). Gdy pole
-    ``thinking`` było już pominięte, winny może być tylko ``effort`` — zdejmujemy
-    go raz (i pamiętamy), zanim wrócimy do pozostałych dialektów.
+    Wspólne dla obu klientów Anthropic (tu i `tlumacz_rdzen`). Winny bywa sam
+    ``effort``: gdy pola ``thinking`` nie ma w payloadzie albo gdy komunikat
+    mówi tylko o efforcie. Zdejmujemy go wtedy raz (i pamiętamy), a myślenie
+    zostaje. Komunikat o myśleniu też potrafi radzić „ustaw effort", więc słowo
+    ``thinking`` w treści rozstrzyga na korzyść myślenia.
     """
-    if "thinking" not in kwargs and "effort" in kwargs.get("output_config", {}):
+    if "effort" in kwargs.get("output_config", {}) and (
+            "thinking" not in kwargs or "thinking" not in str(exc).lower()):
         _BEZ_EFFORTU.add(mdl)
         _dev_log(f"anthropic: model '{mdl}' odrzucił 'effort' — ponawiam bez niego.")
         zdejmij_z_output_config(kwargs, "effort")
@@ -993,8 +1018,8 @@ def zapamietaj_dialekt(mdl: str, wyprobowane: list[dict[str, str] | None]) -> No
     """Po udanym wywołaniu: dialekt, który przeszedł po odrzuceniu poprzednich.
 
     Tylko dla modelu SPOZA list. Znany model ma dialekt zmierzony, więc jego
-    jednorazowe, obce 400 nie może przestawić go na resztę sesji (Sonnet 5.5
-    zacząłby płatnie myśleć aż do restartu — audyt 19.23.1).
+    jednorazowe, obce 400 nie może przestawić go na resztę sesji (audyt 19.23.1:
+    straciłby czytelne myślenie aż do restartu).
     """
     znane = _MODELE_BETWEEN_TOOLS + _MODELE_BEZ_WYLACZANIA_MYSLENIA
     if len(wyprobowane) > 1 and not mdl.startswith(znane):
@@ -1453,8 +1478,8 @@ def _openai_chat(
     ``max_completion_tokens`` (o-*, gpt-5) — używa ich ostatni szczebel drabiny
     degradacji w :func:`_wywolaj_openai_compat`.
 
-    **Zapas na myślenie.** Model, który myśli zawsze, dostaje
-    :data:`ZAPAS_TOKENOW_MYSLENIA_RUNTIME` od razu. Dla modelu, o którym tego nie
+    **Zapas na myślenie.** Model, który myśli (Claude), dostaje
+    :data:`ZAPAS_TOKENOW_MYSLENIA` od razu. Dla modelu, o którym tego nie
     wiemy (GPT przez OpenRoutera, dowolny endpoint compat), dowodem jest PUSTA
     odpowiedź ucięta limitem: cały budżet poszedł na myślenie. Wtedy jedno
     ponowienie z zapasem, a model zostaje zapamiętany na resztę sesji.
@@ -1462,10 +1487,10 @@ def _openai_chat(
     wyjścia albo okno modelu, więc takie 400 ponawiamy raz z gołym limitem.
     """
     klucz_mysli = (klient.provider, mdl)
-    na_pewno = mysli_zawsze(mdl)
+    na_pewno = mysli_zawsze(mdl) or mysli_czytelnie(klient, mdl)
     z_zapasem = na_pewno or klucz_mysli in _MYSLI_W_LIMICIE
-    limit = max_tokens + (ZAPAS_TOKENOW_MYSLENIA_RUNTIME if z_zapasem else 0)
-    czas = timeout + (ZAPAS_CZASU_MYSLENIA_RUNTIME if z_zapasem else 0.0)
+    limit = max_tokens + (ZAPAS_TOKENOW_MYSLENIA if z_zapasem else 0)
+    czas = timeout + (ZAPAS_CZASU_MYSLENIA if z_zapasem else 0.0)
     kwargs: dict[str, Any] = dict(
         model=mdl,
         messages=msgs,
@@ -1492,10 +1517,10 @@ def _openai_chat(
             and not (choice.message.content or "").strip()):
         _dev_log(f"{klient.provider}: '{mdl}' zużył cały limit {limit} tokenów bez "
                  "słowa odpowiedzi — ponawiam z zapasem na myślenie.")
-        kwargs[klucz_tokenow] = max_tokens + ZAPAS_TOKENOW_MYSLENIA_RUNTIME
+        kwargs[klucz_tokenow] = max_tokens + ZAPAS_TOKENOW_MYSLENIA
         try:
             resp = klient.sdk.with_options(
-                timeout=timeout + ZAPAS_CZASU_MYSLENIA_RUNTIME,
+                timeout=timeout + ZAPAS_CZASU_MYSLENIA,
             ).chat.completions.create(**kwargs)
         except Exception as exc:  # noqa: BLE001 — limit ponad maksimum albo okno modelu: zostaje pierwsza odpowiedź
             if not (_czy_zla_struktura(exc) or _czy_przepelniony_kontekst(exc)):
@@ -1541,33 +1566,11 @@ _MYSLI_W_LIMICIE: set[tuple[str, str]] = set()
 # schematu po stronie providera bywa cache'owana bajtowo (jak u Anthropic).
 _NAZWA_SCHEMATU = "odpowiedz"
 
-#: Myślenie w TEKSTOWEJ gałęzi OpenRoutera (v19.20). Bez tego pola Sonnet 5.5
-#: przez OpenRoutera myśli domyślnie (408–647 tokenów na sekcję podręcznika),
-#: wbrew decyzji „runtime nie myśli”, a myślenie wlicza się do `max_tokens`:
-#: przy limicie 4000 przekład ucinał się o ok. 10%. `low` dało 0 tokenów
-#: myślenia; `enabled: false` kończy się 400 „Reasoning is mandatory”
-#: (zmierzone 2026-11-16, `skrypty/pomiar_reasoning_openrouter.py`).
-_OPENROUTER_REASONING_TEKST: dict = {"effort": "low"}
-
-#: Dopłata do `max_tokens` i `timeout`, gdy dev-tool włączył myślenie
-#: (`KlientLLM.myslenie_dev`). Myślenie WSPÓŁDZIELI budżet wyjścia z
-#: odpowiedzią, więc bez dopłaty limit dobrany pod samą prozę ucinałby
-#: przekład (pomiar 2026-11-15: `effort: high` = 620–789 tokenów myślenia na
-#: sekcję 6982 zn.; dopłata ma zapas na trudniejsze bloki). 8192 + 8192 =
-#: 16 384 mieści się poniżej progu, od którego SDK Anthropic żąda streamingu.
-#: Payload `thinking` dev-tooli: adaptive ze streszczeniem do przeczytania.
-MYSLENIE_CZYTELNE: dict = {"type": "adaptive", "display": "summarized"}
-
-
 def _zbierz_myslenie(klient: "KlientLLM", tekst: Any) -> None:
     """Dopisuje czytelne myślenie do `klient.myslenie_zapis` (gdy wołający zbiera)."""
     zapis = getattr(klient, "myslenie_zapis", None)
     if zapis is not None and isinstance(tekst, str) and tekst.strip():
         zapis.append(tekst.strip())
-
-
-ZAPAS_TOKENOW_MYSLENIA_DEV = 8192
-ZAPAS_CZASU_MYSLENIA_DEV = 180.0
 
 
 def mysli_czytelnie(klient: "KlientLLM", mdl: str) -> bool:
@@ -1579,7 +1582,7 @@ def mysli_czytelnie(klient: "KlientLLM", mdl: str) -> bool:
     także przy `summary: detailed|auto`. Claude przez OpenRoutera oddaje je
     w `message.reasoning` (pomiar 2026-11-15), natywnie `display: summarized`.
     `openai_compat` nie ma pola myślenia wcale. Podbity effort nieczytelnego
-    modelu to czysty koszt, więc dev-tool dostaje tam `low`.
+    modelu to czysty koszt, więc idzie tam :data:`EFFORT_NIECZYTELNY`.
     """
     if klient.provider == PROVIDER_ANTHROPIC:
         return True
@@ -1588,57 +1591,45 @@ def mysli_czytelnie(klient: "KlientLLM", mdl: str) -> bool:
     return False
 
 
+def reasoning_openroutera(klient: "KlientLLM", mdl: str) -> dict[str, str]:
+    """Pole ``reasoning`` OpenRoutera: jawny effort zależny od czytelności.
+
+    Wyłączyć myślenia się tam nie da (`enabled: false` i `effort: none` = 400
+    „Reasoning is mandatory"), a pominięcie pola oddaje decyzję providerowi.
+    """
+    return {"effort": EFFORT_MYSLENIA if mysli_czytelnie(klient, mdl)
+            else EFFORT_NIECZYTELNY}
+
+
 _OSTRZEZENIA_MYSLENIA: set[tuple[str, str, str]] = set()
 
 
 def _ostrzez_o_mysleniu(klient: "KlientLLM", mdl: str) -> None:
-    """Raz na (provider, model, rodzaj): myślenie inne, niż chce narzędzie.
+    """Raz na (provider, model, rodzaj): myślenie, którego nie da się przeczytać.
 
-    Dwie strony (decyzja maintainera 2026-11-17):
-      * narzędzie CHCE czytelnego myślenia (`myslenie_dev`), a model/endpoint go
-        nie odda → effort `low` i ostrzeżenie, że recenzent nie dostanie pliku;
-      * narzędzie ma prompt strojony pod brak rozumowania, a model myśli zawsze
-        (rodzina spoza Anthropic przez OpenRoutera: „Reasoning is mandatory”;
-        compat: pola nie ma, więc model myśli z domyślnym effortem).
-    Claude przez OpenRoutera na `low` myślał 0 tokenów (pomiar 2026-11-16),
-    natywnie `between_tools` — tam ostrzeżenia nie ma. Kanał jak `_dev_log`:
-    konsola dewelopera; w paczce bez konsoli milczy.
+    Decyzja maintainera 2026-11-17: opłacone myślenie ma być do przeczytania,
+    więc brak takiej możliwości mówimy wprost. Kanał jak `_dev_log`: konsola
+    dewelopera; w paczce bez konsoli milczy.
     """
-    chce = bool(getattr(klient, "myslenie_dev", ""))
-    # Pamięć odrzuceń (audyt 19.20, F3): model, który odrzucił pole, nie dostaje
-    # go wcale — wtedy nie idzie ani `low`, ani podbity effort.
-    odrzucil_low = (klient.provider, mdl, "low") in _BEZ_REASONING
-    if chce and not mysli_czytelnie(klient, mdl):
+    czytelne = mysli_czytelnie(klient, mdl)
+    effort = reasoning_openroutera(klient, mdl)["effort"]
+    odrzucony = (klient.provider, mdl, effort) in _BEZ_REASONING
+    if klient.provider == PROVIDER_OPENAI_COMPAT:
         rodzaj = "nieczytelne"
-        compat = klient.provider == PROVIDER_OPENAI_COMPAT
-        powod = ("openai_compat has no thinking field" if compat
-                 else "OpenRouter returns it encrypted")
-        zamiast = ("the model's default applies" if compat or odrzucil_low
-                   else "'low' is sent instead")
-        tekst = (f"⚠️  {mdl} through {klient.provider} cannot return readable thinking "
-                 f"({powod}) — the requested effort '{klient.myslenie_dev}' is NOT sent, "
-                 f"{zamiast}.")
-    elif chce and (klient.provider, mdl, klient.myslenie_dev) in _BEZ_REASONING:
-        rodzaj = "odrzucone"
-        tekst = (f"⚠️  {mdl} rejected the thinking effort '{klient.myslenie_dev}' earlier "
-                 f"in this run — it is no longer requested, so the model thinks at its "
-                 f"default and may return nothing to review.")
-    elif not chce and klient.provider != PROVIDER_OPENAI_COMPAT and mysli_zawsze(mdl):
-        rodzaj = "zawsze"
-        tekst = (f"⚠️  {mdl}: thinking cannot be switched off on this model — it thinks "
-                 f"(paid) at effort '{EFFORT_RUNTIME}', with extra room in max_tokens. The "
-                 f"prompts here are tuned for a model that does not reason.")
-    elif not chce and klient.provider == PROVIDER_OPENROUTER and not mysli_czytelnie(klient, mdl):
-        rodzaj = "obowiazkowe"
-        tekst = (f"⚠️  {mdl} through OpenRouter: reasoning cannot be switched off there, "
-                 f"so a reasoning model thinks at effort "
-                 + ("its default (it rejected 'low')" if odrzucil_low else "'low'")
-                 + ". The prompts here are tuned for a model that does not reason.")
-    elif not chce and klient.provider == PROVIDER_OPENAI_COMPAT:
-        rodzaj = "domyslne"
         tekst = (f"⚠️  {mdl} through openai_compat: there is no thinking field to send, "
-                 f"so a reasoning model thinks at its DEFAULT effort (paid). The prompts "
-                 f"here are tuned for a model that does not reason.")
+                 f"so a reasoning model thinks at its DEFAULT effort (paid) and returns "
+                 f"nothing readable.")
+    elif not czytelne:
+        rodzaj = "nieczytelne"
+        tekst = (f"⚠️  {mdl} through {klient.provider} cannot return readable thinking "
+                 f"(it comes back encrypted) — "
+                 + ("the model rejected the effort field, so its default applies."
+                    if odrzucony else f"the effort sent is '{effort}'."))
+    elif odrzucony:
+        rodzaj = "odrzucone"
+        tekst = (f"⚠️  {mdl} rejected the thinking effort '{effort}' earlier in this "
+                 f"run — it is no longer requested, so the model thinks at its default "
+                 f"and may return nothing to review.")
     else:
         return
     klucz = (klient.provider, mdl, rodzaj)
@@ -1653,8 +1644,8 @@ def _ostrzez_o_mysleniu(klient: "KlientLLM", mdl: str) -> None:
 
 # (provider, model, effort), które odrzuciły `reasoning` w tej sesji — kolejne
 # wywołania nie wysyłają pola i nie płacą jałowym 400 (wzorzec `_BEZ_JSON_SCHEMA`).
-# Effort jest w kluczu (bliźniak ATA 2.0.1, Z3): model, który odrzucił `high`
-# dev-toola, mógł przyjąć `low` runtime'u — i odwrotnie.
+# Effort jest w kluczu (bliźniak ATA 2.0.1, Z3): odrzucenie jednego poziomu nic
+# nie mówi o pozostałych.
 _BEZ_REASONING: set[tuple[str, str, str]] = set()
 
 
@@ -1663,8 +1654,7 @@ def _czy_odrzucono_reasoning(exc: Exception) -> bool:
 
     Gdy błąd wskazuje pole wprost (``param`` w SDK OpenAI), rozstrzyga tylko
     ono (bliźniak ATA 2.0.1, Z1): odrzucony ``response_format`` z opisem
-    wspominającym rozumowanie nie może zdjąć myślenia — dev-tool zapłaciłby
-    wtedy za przebieg bez myślenia, którego nie ma czego zapisać. Bez ``param``
+    wspominającym rozumowanie nie może zdjąć myślenia. Bez ``param``
     zostaje dawne sprawdzenie treści.
     """
     if not _czy_zla_struktura(exc):
@@ -1782,13 +1772,9 @@ def _wywolaj_openai_compat(
     # `reasoning` tylko na OpenRouterze (pole jego API, nie OpenAI). Model,
     # który go nie przyjmie (np. wskazany przez `LLM_MODEL`), dostaje TEN SAM
     # szczebel bez pola — jak `temperature` niżej, nie zejście po drabinie.
-    # Dev-tool z `myslenie_dev` dostaje swój effort zamiast domyślnego `low`.
-    # Podbity effort tylko tam, gdzie myślenie da się przeczytać (`mysli_czytelnie`).
     reasoning: dict | None = (
-        {"effort": klient.myslenie_dev}
-        if getattr(klient, "myslenie_dev", "") and mysli_czytelnie(klient, mdl)
-        else _OPENROUTER_REASONING_TEKST
-    ) if klient.provider == PROVIDER_OPENROUTER else None
+        reasoning_openroutera(klient, mdl)
+        if klient.provider == PROVIDER_OPENROUTER else None)
     klucz_reasoning = (klient.provider, mdl, (reasoning or {}).get("effort", ""))
     if klucz_reasoning in _BEZ_REASONING:
         reasoning = None
@@ -1859,16 +1845,11 @@ def _wywolaj_anthropic(
     ``temperature`` nie dotyczy naszego payloadu i leci wyżej (audyt 19.18:
     dawny szczebel ponawiał identyczne żądanie i dopisywał model do autocache'u).
 
-    Runtime wysyła ZAWSZE „bez myślenia" w dialekcie modelu. Tryb quality
-    tłumacza AI (18.11, ``thinking_budget``) usunięto w 19.18 decyzją
-    maintainera: pomiar pokazał, że myślenie najwięcej daje jako diagnostyka
-    PAYLOADU (konflikty instrukcji, sprzeczne bramki) — a to praca dev-tools
-    (`tlumacz_rdzen`, ``myslenie=``), nie użytkownika końcowego, który zachowuje
-    sprawczość nad tekstem i może sam zlecić osobną recenzję. Na dwóch z trzech
-    providerów (OpenAI-compatible, OpenRouter) opcja i tak nie miała efektu.
-    Odrzucenie dialektu (400/422) → retry z następnym wariantem
-    (:func:`kolejny_wariant_bez_myslenia` — ``disabled`` / ``between_tools`` /
-    pominięty).
+    Każde wywołanie myśli (v19.24): adaptive z czytelnym streszczeniem, jawny
+    effort i zapas tokenów (:func:`ustaw_payload_startowy`). Odrzucenie (400/422)
+    → retry z następnym wariantem (:func:`kolejny_wariant_bez_myslenia` —
+    ``disabled`` / ``between_tools`` / pominięty). Trybu quality z 18.11 to nie
+    przywraca: nie ma przełącznika ani osobnego promptu, poziom jest jeden.
 
     ``schema_json`` (v18.23) → ``output_config.format`` (structured outputs):
     kształt odpowiedzi egzekwuje API. Schemat musi być już przepuszczony przez
@@ -1878,7 +1859,7 @@ def _wywolaj_anthropic(
 
     **Degradacja jest CELOWANA, nie kolejnościowa.** Wcześniejszy wariant „zdejmij
     następny element listy" wyglądał bezpiecznie, ale przy modelu nieprzyjmującym
-    ``temperature`` (dziś: domyślny `claude-sonnet-5-5`) zdejmowałby najpierw
+    ``temperature`` (dziś: domyślny model) zdejmowałby najpierw
     ``output_config`` — czyli structured outputs nie zadziałałyby ANI RAZU
     w produkcji, a wyjście wracałoby do stanu, który wywołał zgłoszenie
     z 2026-08-29. Argument ``temperature`` zostaje w sygnaturze dla zgodności
@@ -1896,15 +1877,11 @@ def _wywolaj_anthropic(
         messages=list(messages),
         max_tokens=max_tokens,
     )
-    # „Bez myślenia" per model (`disabled` / `between_tools` / pominięty) —
-    # dialekty i uzasadnienie przy `thinking_bez_myslenia`.
-    bez_myslenia = thinking_bez_myslenia(mdl)
-    wyprobowane_thinking: list[dict[str, str] | None] = [bez_myslenia]
     # `temperature` NIE jedzie do Anthropic w ogóle (od 19.18, `anthropic` 2.x =
     # API 2026-10-21): ta wersja API odrzuca `temperature`/`top_p`/`top_k` 400-ką
     # na KAŻDYM modelu, także wartość domyślną i także przez `extra_body`.
-    # Decyzja maintainera 2026-11-12: usunąć wszędzie — przepisy jadą na
-    # `claude-sonnet-5-5`, który i tak przyjmował tylko domyślną; tracą jedynie
+    # Decyzja maintainera 2026-11-12: usunąć wszędzie — domyślny model i tak
+    # przyjmował tylko domyślną; tracą jedynie
     # ręcznie ustawione starsze modele (haiku-4-5, sonnet-4-6), które dostają
     # domyślne próbkowanie. Baseline/autocache niżej obsługują już tylko
     # gałęzie OpenAI-compatible i OpenRoutera.
@@ -1917,22 +1894,8 @@ def _wywolaj_anthropic(
         kwargs["output_config"] = {
             "format": {"type": "json_schema", "schema": schema_json},
         }
-    # Myślenie dev-tools (v19.20, `KlientLLM.myslenie_dev`): adaptive + effort
-    # zamiast „bez myślenia”. Odrzucone przez model → ten sam szczebel w trybie
-    # „bez myślenia” (z logiem), a dalej zwykła drabina dialektów.
-    # `display: "summarized"` jest WARUNKIEM sensu: domyślne na Sonnecie 5.5
-    # `omitted` zwraca bloki `thinking` z pustym tekstem — myślenie opłacone
-    # i nieczytelne (sonda 2026-11-16). Model, który `display` odrzuci, wraca
-    # do „bez myślenia”, nie do myślenia niewidocznego.
-    # Bez myślenia dev: model, który myśli zawsze, dostaje najniższy effort
-    # i zapas tokenów — `ustaw_dialekt` (razem ze schematem w `output_config`).
-    myslenie = getattr(klient, "myslenie_dev", "")
-    if not myslenie:
-        ustaw_dialekt(kwargs, mdl, bez_myslenia, max_tokens)
-    else:
-        ustaw_thinking(kwargs, dict(MYSLENIE_CZYTELNE))
-        kwargs.setdefault("output_config", {})["effort"] = myslenie
-        wyprobowane_thinking = [kwargs["thinking"]]
+    # Myślenie, effort i zapas tokenów (razem ze schematem w `output_config`).
+    wyprobowane_thinking = ustaw_payload_startowy(kwargs, mdl, max_tokens)
     # Degradacja CELOWANA: zdejmujemy to, co API wskazało w komunikacie 400
     # (patrz `_co_odrzucono`), a nie kolejny element listy. Ślepa kolejność
     # kosztowałaby structured outputs przy KAŻDYM modelu nieprzyjmującym
@@ -1941,13 +1904,13 @@ def _wywolaj_anthropic(
     # bez thinking, bez schematu = zachowanie ≤v18.22).
     resp = None
     zdjete: set[str] = set()
-    # 9 = output_config + do trzech wariantów thinking + effort + próba awaryjna
-    # + ponowienie po porażce schematu (z zapasem; szczebla `temperature` nie ma
+    # 10 = output_config + adaptive + do trzech wariantów thinking + effort + próba
+    # awaryjna + ponowienie po porażce schematu (z zapasem; szczebla `temperature` nie ma
     # od 19.18 — 400 o niej rzuca). Każdy szczebel jest jednorazowy, więc limit
     # tylko zabezpiecza, pętli nie ogranicza.
-    for _krok in range(9):
+    for _krok in range(10):
         try:
-            czas = timeout + (ZAPAS_CZASU_MYSLENIA_RUNTIME
+            czas = timeout + (ZAPAS_CZASU_MYSLENIA
                               if kwargs["max_tokens"] > max_tokens else 0.0)
             resp = klient.sdk.with_options(timeout=czas).messages.create(**kwargs)
             if (getattr(resp, "stop_reason", None) == STOP_SCHEMAT
@@ -1974,22 +1937,13 @@ def _wywolaj_anthropic(
                     f"({type(exc).__name__}) — ponawiam bez structured outputs "
                     "(JSON wymuszany samym promptem, jak ≤v18.22)."
                 )
-                # Sam schemat: `effort` zostaje, inaczej model, który myśli
-                # zawsze, wróciłby po cichu do domyślnego `medium`.
+                # Sam schemat: `effort` zostaje, inaczej model wróciłby po
+                # cichu do swojego domyślnego poziomu.
                 zdejmij_z_output_config(kwargs, "format")
-            elif winowajca == "thinking" and kwargs.get("thinking") == MYSLENIE_CZYTELNE:
-                _dev_log(
-                    f"anthropic: model '{mdl}' odrzucił myślenie '{myslenie}' "
-                    f"({type(exc).__name__}: {str(exc)[:120]}) — ponawiam BEZ "
-                    "myślenia."
-                )
-                wyprobowane_thinking = [bez_myslenia]
-                ustaw_dialekt(kwargs, mdl, bez_myslenia, max_tokens)
-                continue
             elif winowajca == "thinking":
-                # Z „bez myślenia" — na następny dialekt. Nigdy dwa razy ten sam.
+                # Na następny wariant. Nigdy dwa razy ten sam.
                 if not kolejny_payload_bez_myslenia(
-                        kwargs, mdl, wyprobowane_thinking, max_tokens):
+                        kwargs, mdl, wyprobowane_thinking, max_tokens, exc):
                     raise
                 continue   # szczebel thinking rozlicza `wyprobowane_thinking`
             else:
@@ -2000,7 +1954,7 @@ def _wywolaj_anthropic(
                 )
                 kwargs.pop("output_config", None)
                 # Wariant „bez myślenia", który JUŻ przeszedł walidację, zostaje
-                # (reset do `bez_myslenia` wskrzeszał dialekt odrzucony wcześniej
+                # (reset wskrzeszał dialekt odrzucony wcześniej
                 # — audyt v19.9).
                 winowajca = "awaryjnie"
             zdjete.add(winowajca)
@@ -2083,15 +2037,11 @@ def wywolaj_llm(
     Różnice API ukryte tu:
       * **prompt systemowy** — Anthropic ma osobny ``system=``; OpenAI dokleja go
         jako pierwszą wiadomość ``role=system`` (gdy niepusty).
-      * **reasoning** — Anthropic ``thinking``: domyślnie „bez myślenia" w
-        dialekcie modelu (``disabled``, na Sonnet 5.5 ``between_tools`` — patrz
-        :func:`thinking_bez_myslenia`). Model, który myśli zawsze (Sonnet
-        i Opus 5.6, Opus 5.5, Fable), dostaje najniższy effort i zapas tokenów
-        ponad ``max_tokens`` (:func:`ustaw_dialekt`). Runtime nie myśli — tryb quality
-        usunięty w 19.18 (uzasadnienie przy :func:`_wywolaj_anthropic`).
-        Wyjątek dev-tools (v19.20): ``klient.myslenie_dev`` (np. ``"high"``)
-        włącza myślenie adaptacyjne z effortem i dopłaca
-        :data:`ZAPAS_TOKENOW_MYSLENIA_DEV` do ``max_tokens``.
+      * **reasoning** — każde wywołanie myśli (v19.24) z effortem
+        :data:`EFFORT_MYSLENIA` i zapasem tokenów ponad ``max_tokens``: Anthropic
+        ``thinking: adaptive`` (:func:`ustaw_payload_startowy`), OpenRouter
+        ``reasoning.effort`` (:func:`reasoning_openroutera`), ``openai_compat``
+        bez pola. Streszczenie trafia do ``klient.myslenie_zapis``.
       * **odpowiedź** — Anthropic skleja bloki ``content[].text``; OpenAI bierze
         ``choices[0].message.content``.
       * **stop_reason** — OpenAI ``finish_reason=="length"`` mapujemy na
@@ -2142,23 +2092,13 @@ def wywolaj_llm(
     (łapie je szeroki ``except`` wołającego).
     """
     mdl = model_wywolania(klient, model)
-    # Dopłata dla myślenia dev-tools liczona LOKALNIE: rekurencja na zapas niżej
-    # dostaje oryginalne `max_tokens`, więc nie dopłaca drugi raz. Compat nie
-    # myśli (nie ma tam `thinking` ani `reasoning`), więc nic nie dostaje.
-    limit, czas = max_tokens, timeout
-    effort_dev = getattr(klient, "myslenie_dev", "")
-    if (effort_dev and mysli_czytelnie(klient, mdl)
-            and (klient.provider, mdl, effort_dev) not in _BEZ_REASONING):
-        # Odrzucony effort nie idzie, więc nie ma czego dopłacać (audyt 19.20, F3).
-        limit += ZAPAS_TOKENOW_MYSLENIA_DEV
-        czas += ZAPAS_CZASU_MYSLENIA_DEV
     _ostrzez_o_mysleniu(klient, mdl)
 
     try:
         if klient.provider in (PROVIDER_OPENAI_COMPAT, PROVIDER_OPENROUTER):
             wynik = _wywolaj_openai_compat(
                 klient, mdl, system, messages, segmenty, wymusz_json,
-                limit, temperature, czas,
+                max_tokens, temperature, timeout,
                 schema_json=schema_json,
                 model_baseline=model_natywny(mdl),
             )
@@ -2166,7 +2106,7 @@ def wywolaj_llm(
             # Anthropic (domyślny filar jakości) — `segmenty`/`wymusz_json` celowo
             # nieużywane; kształt JSON wymusza `schema_json` (structured outputs).
             wynik = _wywolaj_anthropic(
-                klient, mdl, system, messages, limit, temperature, czas,
+                klient, mdl, system, messages, max_tokens, temperature, timeout,
                 schema_json=schema_json,
                 slad=slad,
             )
@@ -2198,12 +2138,6 @@ def wywolaj_llm(
 #: PDF-a byłby to płatny OCR albo `pdf-text`, który ze skanu oddaje pustkę.
 _OPENROUTER_PDF_PLUGIN: dict = {"id": "file-parser", "pdf": {"engine": "native"}}
 
-#: Myślenie przez OpenRoutera. Wyłączyć się go nie da: `enabled: false`
-#: i `effort: none` kończą się 400 „Reasoning is mandatory for this endpoint”.
-#: Domyślne kosztowało ok. 1100 tokenów wyjścia na stronę skanu, a `low`
-#: 577, czyli tyle, co natywne `between_tools` (zmierzone 2026-10-16).
-_OPENROUTER_REASONING_PDF: dict = {"effort": "low"}
-
 
 def _pdf_openrouter(
     klient: KlientLLM, mdl: str, system: str, b64: str,
@@ -2220,7 +2154,8 @@ def _pdf_openrouter(
     czesci.append({"type": "text", "text": tekst_po})
     msgs: list[dict] = [{"role": "system", "content": system}] if system else []
     msgs.append({"role": "user", "content": czesci})
-    extra = {"plugins": [_OPENROUTER_PDF_PLUGIN], "reasoning": _OPENROUTER_REASONING_PDF}
+    extra = {"plugins": [_OPENROUTER_PDF_PLUGIN],
+             "reasoning": reasoning_openroutera(klient, mdl)}
     # Sampling domyślny: transkrypcja nie ma czego stroić, a rodzina 5.x
     # i tak odrzuca niedomyślną `temperature`.
     try:
@@ -2258,9 +2193,8 @@ def wywolaj_llm_z_pdf(
     dokument przed pytaniem.
 
       * **anthropic**: blok ``document`` (base64) przez :func:`_wywolaj_anthropic`,
-        czyli tę samą drabinę ``thinking`` / ``temperature`` (na Sonnet 5.5
-        ``between_tools``: 420–610 tokenów wyjścia na stronę, zmierzone);
-      * **openrouter**: część ``file`` + parser ``native`` + ``reasoning`` low
+        czyli to samo myślenie i tę samą drabinę co tekst;
+      * **openrouter**: część ``file`` + parser ``native`` + ``reasoning``
         (:func:`_pdf_openrouter`);
       * **openai_compat**: :class:`BladFunkcjiNiedostepnej`. Obsługa PDF-ów
         i obrazów na cudzym endpoincie to loteria, której nie umiemy zmierzyć
@@ -2425,7 +2359,7 @@ def wywolaj_llm_z_obrazem(
     wywołaniem, bo wołający ma go zgłosić użytkownikowi, a nie wysłać.
 
       * **anthropic**: blok ``image`` (base64) przez :func:`_wywolaj_anthropic`;
-      * **openrouter**: część ``image_url`` (data URL) + ``reasoning`` low —
+      * **openrouter**: część ``image_url`` (data URL) + ``reasoning`` —
         bez pluginu parsera plików, który dotyczy wyłącznie PDF-ów;
       * **openai_compat**: :class:`BladFunkcjiNiedostepnej` (decyzja D3).
     """
@@ -2452,7 +2386,7 @@ def wywolaj_llm_z_obrazem(
             try:
                 wynik = _openai_chat(klient, mdl, msgs, max_tokens, _TEMPERATURA_DOMYSLNA,
                                      timeout, bez_temperatury=True,
-                                     extra_body={"reasoning": _OPENROUTER_REASONING_PDF})
+                                     extra_body={"reasoning": reasoning_openroutera(klient, mdl)})
             except Exception as exc:  # noqa: BLE001 — degradujemy TYLKO odrzucone `reasoning`
                 if not _czy_odrzucono_reasoning(exc):
                     raise

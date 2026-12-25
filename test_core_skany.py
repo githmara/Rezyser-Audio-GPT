@@ -436,10 +436,10 @@ def test_odczyt_dostepny_per_provider(provider, dostepny):
 
 def test_szacunek_kosztu_po_modelu_natywnym():
     anthropic = cl.KlientLLM(cl.PROVIDER_ANTHROPIC, None)
-    assert cs.szacuj_koszt(anthropic, 10) == pytest.approx(0.12)
-    # OpenRouter: id `anthropic/claude-sonnet-5.5` mapowane z powrotem na natywne.
+    assert cs.szacuj_koszt(anthropic, 10) == pytest.approx(0.14)
+    # OpenRouter: id `anthropic/claude-sonnet-5.6` mapowane z powrotem na natywne.
     assert cs.szacuj_koszt(cl.KlientLLM(cl.PROVIDER_OPENROUTER, None), 10) \
-        == pytest.approx(0.12)
+        == pytest.approx(0.14)
     # `LLM_MODEL` spoza cennika → koszt nieznany, nie zero.
     obcy = cl.KlientLLM(cl.PROVIDER_OPENROUTER, None, model_override="google/gemini-x")
     assert cs.szacuj_koszt(obcy, 10) is None
@@ -452,8 +452,8 @@ def test_szacunek_stron_znieksztalconych_liczy_znaki():
     strona = cs.szacuj_koszt(anthropic, 0, [2579])
     assert 0.022 < strona < 0.027
     # Pusta strona tekstu nie jest tańsza od skanu, a skany liczą się osobno.
-    assert cs.szacuj_koszt(anthropic, 0, [0]) == pytest.approx(0.012)
-    assert cs.szacuj_koszt(anthropic, 2, [2579]) == pytest.approx(0.024 + strona)
+    assert cs.szacuj_koszt(anthropic, 0, [0]) == pytest.approx(0.014)
+    assert cs.szacuj_koszt(anthropic, 2, [2579]) == pytest.approx(0.028 + strona)
     obcy = cl.KlientLLM(cl.PROVIDER_OPENROUTER, None, model_override="google/gemini-x")
     assert cs.szacuj_koszt(obcy, 0, [2579]) is None
 

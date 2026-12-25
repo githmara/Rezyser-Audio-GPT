@@ -61,9 +61,9 @@ import core_tokeny as ct
 # Konfiguracja modelu i limitów (Anthropic Claude — migracja v18.x, Opcja A)
 # =============================================================================
 # Jeden model dla głównego tłumaczenia i mikro-callu ISO (konsolidacja: koniec
-# dual-providera). Bez myślenia (dialekt modelu, `core_llm`) — szybka proza bez
-# narzutu. Tryb quality (18.11) usunięty w 19.18 — patrz `core_llm._wywolaj_anthropic`.
-MODEL_TLUMACZ = "claude-sonnet-5-5"
+# dual-providera). Myślenie i effort ustala `core_llm`, jak w całym runtime.
+# Tryb quality (18.11) usunięty w 19.18 i nie wraca: poziom jest jeden.
+MODEL_TLUMACZ = "claude-sonnet-5-6"
 
 # Maks. tokenów WYJŚCIA pojedynczego bloku. Ceiling, nie target: blok wejściowy
 # ma ≤ `max_tokenow_na_blok` tokenów (2 500 GUI / 4 000 docs), tłumaczenie bywa

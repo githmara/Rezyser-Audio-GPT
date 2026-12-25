@@ -5,7 +5,7 @@ Obrazy wstawione w .docx ida do modelu JAKO OBRAZY (decyzja maintainera
 2026-11-22: bez skladania jednostronicowego PDF-a). Kontrakt per provider:
   1. anthropic: blok `image` (base64, media type z SYGNATURY bajtow) miedzy
      kontekstem a instrukcja, ta sama drabina co `wywolaj_llm_z_pdf`;
-  2. openrouter: czesc `image_url` z data URL, `reasoning` low, BEZ pluginu
+  2. openrouter: czesc `image_url` z data URL, `reasoning`, BEZ pluginu
      parsera plikow (ten dotyczy PDF-ow); odrzucone `reasoning` = jedno
      ponowienie bez niego;
   3. openai_compat: `BladFunkcjiNiedostepnej` przed wywolaniem;
@@ -62,7 +62,7 @@ def test_openrouter_image_url_bez_pluginu_pdf():
     czesci = kw["messages"][-1]["content"]
     assert czesci[0]["type"] == "image_url"
     assert czesci[0]["image_url"]["url"].startswith("data:image/png;base64,")
-    assert kw["extra_body"] == {"reasoning": {"effort": "low"}}
+    assert kw["extra_body"] == {"reasoning": {"effort": "medium"}}
     assert "temperature" not in kw
 
 

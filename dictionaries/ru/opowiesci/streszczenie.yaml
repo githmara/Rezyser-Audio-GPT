@@ -14,9 +14,9 @@ kolejnosc: 60
 
 # --- Параметры Anthropic ---
 # Низкая температура — нам нужно верное, фактическое резюме (не творческое).
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 800
+max_tokens: 2000
 timeout_s: 60.0
 
 # --- Системный промпт ---

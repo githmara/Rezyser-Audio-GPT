@@ -52,6 +52,7 @@ import core_llm as cl
 import core_rezyser as cr
 import core_tokeny as ct
 import core_screen_reader as csr
+import dziennik_myslenia
 import gui_diagnostyka as gd
 import przepisy_rezysera as pr
 import sciezki
@@ -99,7 +100,7 @@ class ZadaniePostprodukcji:
 class RezyserPanel(wx.Panel):
     """Panel modułu „Reżyser Audio GPT" — cienka warstwa widoku wxPython.
 
-    Trzy tryby pracy (AI Anthropic Claude Sonnet 4.6) wczytywane są dynamicznie z YAML-i
+    Trzy tryby pracy (AI Anthropic Claude) wczytywane są dynamicznie z YAML-i
     (``dictionaries/pl/rezyser/``) przez :mod:`przepisy_rezysera`:
 
         * Burza Mózgów – planowanie fabuły, 3 opcje + prompty (BEZ zapisu).
@@ -210,7 +211,7 @@ class RezyserPanel(wx.Panel):
             )
 
         # ── Klient LLM (single-provider, Anthropic Claude od v18.2.1) ──────
-        # Claude Sonnet 4.6 obsługuje WSZYSTKO: tryby narracyjne (audiobook /
+        # Claude obsługuje WSZYSTKO: tryby narracyjne (audiobook /
         # skrypt / burza), postprodukcję tytułów ORAZ mikro-call kodu języka.
         # (Do v18.2.1 GUI trzymało jeszcze martwego klienta OpenAI mimo migracji
         # `rezyser_ai` na Messages API — co łamało obietnicę single-key.)
@@ -556,7 +557,8 @@ class RezyserPanel(wx.Panel):
             return
         load_dotenv(env_path)
 
-        self._klient_llm = cl.zbuduj_klienta(cl.wczytaj_konfiguracje())
+        self._klient_llm = dziennik_myslenia.podlacz(
+            cl.zbuduj_klienta(cl.wczytaj_konfiguracje()), "rezyser")
         self._api_dostepne = self._klient_llm is not None
 
     def _init_elevenlabs(self) -> None:

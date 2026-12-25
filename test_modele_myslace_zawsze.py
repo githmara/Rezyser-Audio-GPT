@@ -6,12 +6,12 @@ wiec bez zapasu male limity runtime'u oddaja PUSTY tekst - oplacony i cichy
 (zmierzone 2026-12-24, `skrypty/pomiar_modele_5_6.py`). Kontrakty przez
 WYKONANIE na atrapie SDK, zero sieci:
 
-  1. model z listy: jedna proba, bez `thinking`, effort `low`, zapas tokenow;
+  1. model z listy: jedna proba, czytelne myslenie, effort `medium`, zapas tokenow;
   2. model spoza list: drabina, zapas, a drugie wywolanie bez jalowych 400;
   3. zdjecie schematu nie gubi effortu; odrzucony effort nie gubi zapasu;
   4. OpenRouter/compat: zapas dla znanych, jedno ponowienie dla nieznanych;
   5. `schema_enforcement_failed`: jedno ponowienie, potem pusty tekst;
-  6. pusty wynik jest GLOSNY tam, gdzie cisza niszczy dane.
+  6. pusty albo urwany wynik jest GLOSNY tam, gdzie cisza niszczy dane.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import pytest
 
 import core_llm as cl
 
-ZAPAS = cl.ZAPAS_TOKENOW_MYSLENIA_RUNTIME
+ZAPAS = cl.ZAPAS_TOKENOW_MYSLENIA
 SCHEMAT = {"type": "object", "properties": {"a": {"type": "string"}},
            "required": ["a"], "additionalProperties": False}
 # Tresci ZMIERZONE zywo 2026-12-24 na claude-sonnet-5-6.
@@ -92,44 +92,34 @@ def _wolaj(sdk, model, provider=cl.PROVIDER_ANTHROPIC, limit=16, override="", **
 
 # --- 1. model z listy ---------------------------------------------------------
 
-@pytest.mark.parametrize("model", ["claude-sonnet-5-6", "claude-opus-5-6", "claude-opus-5-5"])
-def test_znany_model_low_i_zapas_bez_jalowych_prob(model):
+@pytest.mark.parametrize("model", ["claude-sonnet-5-6", "claude-opus-5-6", "claude-sonnet-5-5"])
+def test_znany_model_medium_i_zapas_bez_jalowych_prob(model):
     sdk = Anthropic(("fi", "end_turn"))
     assert _wolaj(sdk, model, schema_json=SCHEMAT) == ("fi", "end_turn")
     w, = sdk.wyslane
-    assert "thinking" not in w
-    assert w["output_config"]["effort"] == "low"
+    assert w["thinking"] == cl.MYSLENIE_CZYTELNE
+    assert w["output_config"]["effort"] == "medium"
     assert w["output_config"]["format"]["schema"] == SCHEMAT
     assert w["max_tokens"] == 16 + ZAPAS
-    assert sdk.czasy == [30.0 + cl.ZAPAS_CZASU_MYSLENIA_RUNTIME]
+    assert sdk.czasy == [30.0 + cl.ZAPAS_CZASU_MYSLENIA]
 
 
-def test_domyslny_model_bez_zmian():
-    sdk = Anthropic(("fi", "end_turn"))
-    _wolaj(sdk, "claude-sonnet-5-5")
-    w, = sdk.wyslane
-    assert w["thinking"] == {"type": "between_tools"}
-    assert w["max_tokens"] == 16 and "output_config" not in w and sdk.czasy == [30.0]
-
-
-def test_ostrzezenie_raz_na_model(capsys):
-    sdk = Anthropic(("a", "end_turn"), ("b", "end_turn"), ("c", "end_turn"))
-    _wolaj(sdk, "claude-sonnet-5-6")
-    _wolaj(sdk, "claude-sonnet-5-6")
-    _wolaj(sdk, "claude-sonnet-5-5")
-    assert capsys.readouterr().out.count("cannot be switched off") == 1
+def test_natywny_claude_nie_ostrzega(capsys):
+    _wolaj(Anthropic(("a", "end_turn")), "claude-sonnet-5-6")
+    assert "⚠️" not in capsys.readouterr().out
 
 
 # --- 2. model spoza list --------------------------------------------------------
 
 def test_nieznany_model_uczy_sie_raz():
-    sdk = Anthropic(Blad400(ZYWE.format("disabled")), Blad400(ZYWE.format("between_tools")),
+    sdk = Anthropic(Blad400("adaptive thinking is not supported"),
+                    Blad400(ZYWE.format("disabled")), Blad400(ZYWE.format("between_tools")),
                     ("fi", "end_turn"), ("is", "end_turn"))
     _wolaj(sdk, "claude-sonnet-9")
-    assert [w["max_tokens"] for w in sdk.wyslane] == [16, 16, 16 + ZAPAS]
-    assert sdk.wyslane[-1]["output_config"] == {"effort": "low"}
+    assert [w["max_tokens"] for w in sdk.wyslane] == [16 + ZAPAS, 16, 16, 16 + ZAPAS]
+    assert sdk.wyslane[-1]["output_config"] == {"effort": "medium"}
     assert _wolaj(sdk, "claude-sonnet-9")[0] == "is"
-    assert len(sdk.wyslane) == 4, "the second call paid for the rejected dialects again"
+    assert len(sdk.wyslane) == 5, "the second call paid for the rejected dialects again"
     assert cl.mysli_zawsze("claude-sonnet-9")
 
 
@@ -138,7 +128,7 @@ def test_nieznany_model_uczy_sie_raz():
 def test_zdjety_schemat_zostawia_effort():
     sdk = Anthropic(Blad400("output_config.format.schema: bad"), ("{}", "end_turn"))
     _wolaj(sdk, "claude-sonnet-5-6", schema_json=SCHEMAT)
-    assert sdk.wyslane[1]["output_config"] == {"effort": "low"}
+    assert sdk.wyslane[1]["output_config"] == {"effort": "medium"}
 
 
 def test_odrzucony_effort_znika_raz_a_zapas_zostaje():
@@ -148,22 +138,20 @@ def test_odrzucony_effort_znika_raz_a_zapas_zostaje():
     _wolaj(sdk, "claude-sonnet-5-6", schema_json=SCHEMAT)
     assert len(sdk.wyslane) == 3
     for w in sdk.wyslane[1:]:
-        assert "thinking" not in w and set(w["output_config"]) == {"format"}
+        assert w["thinking"] == cl.MYSLENIE_CZYTELNE and set(w["output_config"]) == {"format"}
         assert w["max_tokens"] == 16 + ZAPAS
 
 
-@pytest.mark.parametrize("myslenie, effort, limit", [
-    (False, "low", 1000 + ZAPAS), (True, "high", 1000)])
-def test_rdzen_autotlumaczy(myslenie, effort, limit):
+def test_rdzen_autotlumaczy():
     import tlumacz_rdzen as tr
     odp = json.dumps({"translations": [{"id": 1, "target": "Talo"}]})
     sdk = Anthropic(("", cl.STOP_SCHEMAT), (odp, "end_turn"))
     mapa = tr.wywolaj_llm(cl.KlientLLM(cl.PROVIDER_ANTHROPIC, sdk), model="claude-sonnet-5-6",
                           system="T.", nazwa_celu="Suomi", kod="fi",
-                          pozycje=[(1, "pole", "Dom")], max_tokens=1000, myslenie=myslenie)
+                          pozycje=[(1, "pole", "Dom")], max_tokens=1000)
     assert mapa == {1: "Talo"} and len(sdk.wyslane) == 2
-    assert sdk.wyslane[0]["output_config"]["effort"] == effort
-    assert sdk.wyslane[0]["max_tokens"] == limit
+    assert sdk.wyslane[0]["output_config"]["effort"] == "medium"
+    assert sdk.wyslane[0]["max_tokens"] == 1000 + ZAPAS
 
 
 def test_rdzen_dwie_porazki_schematu_to_blad():
@@ -185,18 +173,19 @@ def test_obce_400_nie_przestawia_znanego_modelu_na_sesje():
     _wolaj(sdk, "claude-sonnet-5-5")
     _wolaj(sdk, "claude-sonnet-5-5")
     assert not cl._DIALEKT_SESJI
-    assert sdk.wyslane[2] == sdk.wyslane[0] and sdk.wyslane[2]["max_tokens"] == 16
+    assert sdk.wyslane[2] == sdk.wyslane[0]
+    assert sdk.wyslane[2]["thinking"] == cl.MYSLENIE_CZYTELNE
 
 
 # --- 4. chat.completions ----------------------------------------------------------
 
-def test_openrouter_56_ma_zapas_a_55_nie():
-    for model, limit in (("claude-sonnet-5-6", 16 + ZAPAS), ("claude-sonnet-5-5", 16)):
+def test_openrouter_claude_medium_i_zapas():
+    for model in ("claude-sonnet-5-6", "claude-sonnet-5-5"):
         sdk = OpenAI(("fi", "stop"))
         _wolaj(sdk, model, cl.PROVIDER_OPENROUTER)
         w, = sdk.wyslane
-        assert w["max_tokens"] == limit
-        assert w["extra_body"] == {"reasoning": {"effort": "low"}}
+        assert w["max_tokens"] == 16 + ZAPAS
+        assert w["extra_body"] == {"reasoning": {"effort": "medium"}}
 
 
 @pytest.mark.parametrize("provider", [cl.PROVIDER_OPENROUTER, cl.PROVIDER_OPENAI_COMPAT])
@@ -259,6 +248,15 @@ def test_puste_streszczenie_nie_zwija_historii(monkeypatch, stop):
     monkeypatch.setattr(oai, "_wywolaj_claude", lambda *a, **k: ("  ", stop))
     with pytest.raises(oai.BladOdrzuceniaAI):
         oai.streszczaj_kontekst(None, snap)
+
+
+def test_urwane_streszczenie_nie_zastepuje_historii(monkeypatch):
+    oai, snap = _snapshot()
+    monkeypatch.setattr(oai, "_wywolaj_claude", lambda *a, **k: ("Bohater wszedł do", "max_tokens"))
+    with pytest.raises(oai.BladDlugosciOdpowiedzi):
+        oai.streszczaj_kontekst(None, snap)
+    monkeypatch.setattr(oai, "_wywolaj_claude", lambda *a, **k: ("Bohater wszedł do lasu.", "end_turn"))
+    assert oai.streszczaj_kontekst(None, snap)
 
 
 def test_pusty_tytul_dostaje_etykiete(monkeypatch):

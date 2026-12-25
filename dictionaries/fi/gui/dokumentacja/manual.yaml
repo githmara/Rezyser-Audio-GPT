@@ -476,6 +476,8 @@ tresc:
 
     Laatutilan valintaruutu, jonka Tekoälykääntäjä sai samassa versiossa, poistettiin versiossa 19.18. Mittaukset osoittivat, että mallin perusteellisempi pohdinta ei paranna käännöksen kielioppia, eikä ominaisuudella ollut mitään vaikutusta kahden kolmesta tuetusta palveluntarjoajasta kanssa (OpenAI-yhteensopiva rajapinta ja OpenRouter). Tekstiä koskevat päätökset jäävät sinulle: jos haluat lisätarkistuksen, pyydä mallia oikolukemaan tai arvioimaan valmis käännös erillisessä istunnossa.
 
+    Versiosta 19.24 alkaen malli pohtii ennen jokaista tehtävää koko ohjelmassa, aina samalla keskitasolla. Uudet Claude-mallit pohtivat aina, joten mitään ei tarvitse kytkeä päälle tai pois. Ohjelma lisää pohdinnan tiivistelmän omassa kansiossaan olevaan tiedostoon myslenie_ai.txt: siitä voit lukea, mitä malli harkitsi ennen vastaustaan. Tarinoissa merkinnät voivat paljastaa juonen jatkon. Tiedosto siteeraa projektiesi sisältöä, joten älä liitä sitä virheilmoituksiin; voit poistaa sen milloin tahansa. Merkintöjä syntyy, kun Claude-mallia käytetään Anthropicin tai OpenRouterin kautta.
+
     Pieni sivuhuomio: japanilaisessa romanisoinnissa käytettävät makronilliset merkit (esim. Tōkyō, rāmen, jūdō) normalisoidaan tästä versiosta alkaen samoin kuin muutkin vieraat diakriittiset merkit — useimmissa kielissä pelkäksi kirjaimeksi (Tokyo), ja suomenkielisessä paketissa vokaalin kahdentamalla (Tookyoo) suomalaisen pitkien äänteiden merkintäkäytännön mukaisesti. Näin ne eivät enää putoa Caesarin salakirjoituksen aakkostosta salatekstissä esiintyvinä avoimina merkkeinä.
   krok_5_detekcja_jezyka: |
     ## Kielentunnistus

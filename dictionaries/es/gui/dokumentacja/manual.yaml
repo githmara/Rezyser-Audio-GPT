@@ -476,6 +476,8 @@ tresc:
 
     La casilla de verificación de modo calidad que el Traductor IA ganó en esa misma versión se eliminó en la versión 19.18. Las mediciones mostraron que un razonamiento más profundo del modelo no mejora la gramática de la traducción, y con dos de los tres proveedores admitidos (un endpoint compatible con OpenAI y OpenRouter) la opción no tenía ningún efecto. Las decisiones sobre el texto siguen siendo tuyas: si quieres un control adicional, pide a un modelo en una sesión aparte que corrija o revise la traducción terminada.
 
+    Desde la versión 19.24 el modelo razona antes de cada tarea en todo el programa, siempre en el mismo nivel medio. Los nuevos modelos Claude razonan siempre, así que no hay nada que activar ni desactivar. El programa añade un resumen de ese razonamiento al archivo myslenie_ai.txt de su propia carpeta: allí puedes leer qué consideró el modelo antes de responder. En Historias, el registro puede revelar cómo sigue la trama. El archivo cita el contenido de tus proyectos, así que no lo adjuntes a los informes de errores; puedes borrarlo en cualquier momento. El registro se crea cuando un modelo Claude funciona a través de Anthropic u OpenRouter.
+
     Un detalle relacionado: los caracteres con macrón usados en la romanización japonesa (por ejemplo, Tōkyō, rāmen, jūdō) se normalizan desde esta versión igual que los demás caracteres diacríticos extranjeros — en la mayoría de los idiomas a la letra desnuda (Tokyo), y en el paquete finlandés mediante la duplicación de la vocal (Tookyoo), conforme a la convención finlandesa de escritura de sonidos largos. Gracias a esto, ya no quedan fuera del alfabeto del Cifrado César como caracteres visibles en el criptograma.
   krok_5_detekcja_jezyka: |
     ## Detección de idioma

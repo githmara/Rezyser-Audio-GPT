@@ -476,6 +476,8 @@ tresc:
 
     The quality-mode checkbox that the AI Translator gained in the same version was removed in version 19.18. Measurements showed that deeper model reasoning does not improve the grammar of a translation, and with two of the three supported providers (an OpenAI-compatible endpoint and OpenRouter) the option had no effect at all. Decisions about the text stay with you: if you want an extra check, ask a model in a separate session to proofread or review the finished translation.
 
+    Since version 19.24 the model thinks before every task throughout the program, always at the same medium level. New Claude models always think, so there is nothing to switch on or off. The program appends a summary of that thinking to the file myslenie_ai.txt in its own folder: there you can read what the model considered before it answered. In Stories the record may give away what happens next. The file quotes the content of your projects, so do not attach it to bug reports; you can delete it at any time. The record is created when a Claude model runs through Anthropic or OpenRouter.
+
     A related detail: characters with a macron used in Japanese romanization (e.g. Tōkyō, rāmen, jūdō) are, as of this version, normalized like other foreign diacritical characters — in most languages down to the bare letter (Tokyo), and in the Finnish pack via vowel doubling (Tookyoo), in line with the Finnish convention for writing long vowel sounds. As a result, they no longer fall out of the Caesar Cipher alphabet as literal characters appearing in the ciphertext.
   krok_5_detekcja_jezyka: |
     ## Language Detection

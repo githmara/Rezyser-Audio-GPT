@@ -85,6 +85,7 @@ def _z_korzenia(nazwa: str, modul: object) -> bool:
 ZAPISY_BEZ_ENSURE: dict[str, str] = {
     "audyt_leakow.py:zapisz_baseline": "baseline w korzeniu repo (sledzony)",
     "generuj_dokumentacje.py:zapisz_baseline_bliskich": "baseline w korzeniu repo (sledzony)",
+    "dziennik_myslenia.py:_przytnij": "przycina plik, ktory append przed chwila zapisal",
     "przelicznik_testow.py:main": "CONTRIBUTING.md w korzeniu repo",
     "refresh_languages.py:zapisz_rejestr": "jezyki_docelowe.yaml w korzeniu repo",
     "bledy_ai.py:zapisz_diagnostyke": "error_log.txt w KATALOG_BAZOWY (katalog exe/repo)",

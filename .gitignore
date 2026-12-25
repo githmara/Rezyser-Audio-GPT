@@ -64,6 +64,8 @@ dist/
 error_log.txt
 # Dziennik diagnostyczny (`dziennik_diagnostyczny`, 19.23) — ten sam status.
 diagnostyka.txt
+# Streszczenia myślenia modelu (`dziennik_myslenia`, 19.24) — cytują treść projektów.
+myslenie_ai.txt
 
 # Changelog NOWEJ wersji zapisywany przy aktualizacji (DialogAktualizacji →
 # docs/changelog.md, z `body` Release). User-data: powstaje obok exe, nie w repo.

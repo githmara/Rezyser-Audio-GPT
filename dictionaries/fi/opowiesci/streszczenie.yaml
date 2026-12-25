@@ -14,9 +14,9 @@ kolejnosc: 60
 
 # --- Anthropic-parametrit ---
 # Matala lämpötila — haluamme uskollisen ja asiapohjaisen tiivistelmän (ei luovan).
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 800
+max_tokens: 2000
 timeout_s: 60.0
 
 # --- Järjestelmäkehote ---

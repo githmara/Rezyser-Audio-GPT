@@ -24,6 +24,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -58,7 +59,7 @@ def _stub_llm(klient, *, model, system, messages, max_tokens, temperature,
     _prompty.append(system)
     tresc = messages[0]["content"]
     # Jak `core_llm._zbierz_myslenie`: wolajacy, ktory zbiera, dostaje streszczenie.
-    if getattr(klient, "myslenie_zapis", None) is not None:
+    if klient.myslenie_zapis is not None and getattr(klient, "mysli", True):
         klient.myslenie_zapis.append(f"Mysle nad proba {len(_prompty)}.")
     psuj = _odpowiedzi.pop(0) if _odpowiedzi else (lambda t: t)
     return psuj(tresc), "end_turn"
@@ -84,6 +85,7 @@ def _srodowisko(*odpowiedzi):
 
 
 def _przebieg(tresc_pl: str = TRESC_PL, klient=None) -> tuple[bool, str | None, str]:
+    klient = klient or SimpleNamespace(myslenie_zapis=None)
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
         ok, wynik = bd._tlumacz_pojedyncza_sekcje(
@@ -134,9 +136,8 @@ def test_druga_porazka_twardej_bramki_ubija_sekcje():
 
 
 def test_myslenie_obu_prob_zapisane_obok_przekladu():
-    """Oplacone myslenie (`MYSLENIE_DOCS`) laduje w `skrypty/myslenie_*.md`, takze z proby odrzuconej."""
-    from types import SimpleNamespace
-    klient = SimpleNamespace(myslenie_dev="high", myslenie_zapis=None)
+    """Oplacone myslenie laduje w `skrypty/myslenie_*.md`, takze z proby odrzuconej."""
+    klient = SimpleNamespace(myslenie_zapis=None)
     with _srodowisko(_bez_markera):
         ok, _wynik, log = _przebieg(klient=klient)
         assert ok, log
@@ -147,45 +148,32 @@ def test_myslenie_obu_prob_zapisane_obok_przekladu():
         assert klient.myslenie_zapis is None          # inne wywolania nie zbieraja
 
 
-def test_bez_myslenia_dev_nie_ma_pliku_myslenia():
-    from types import SimpleNamespace
+def test_bez_streszczenia_nie_ma_pliku_myslenia():
     with _srodowisko():
-        ok, _wynik, log = _przebieg(klient=SimpleNamespace(myslenie_dev=""))
+        ok, _wynik, log = _przebieg(klient=SimpleNamespace(myslenie_zapis=None, mysli=False))
         assert ok, log
         assert not bd.sciezka_myslenia(KOD, RDZEN, bd.KLUCZ_LEGACY).exists()
 
 
 def test_stare_myslenie_nie_przezywa_przebiegu_bez_nowego():
     """Audyt 19.20: plik z przebiegu 1 nie moze lezec obok draftu przebiegu 2."""
-    from types import SimpleNamespace
     with _srodowisko():
         plik = bd.sciezka_myslenia(KOD, RDZEN, bd.KLUCZ_LEGACY)
         plik.parent.mkdir(parents=True, exist_ok=True)
         plik.write_text("Myslenie o STARYM przekladzie.", encoding="utf-8")
-        ok, _wynik, log = _przebieg(klient=SimpleNamespace(myslenie_dev=""))
+        ok, _wynik, log = _przebieg(klient=SimpleNamespace(myslenie_zapis=None, mysli=False))
         assert ok, log
         assert not plik.exists()
 
 
-def test_skrotowce_ida_bez_myslenia_dev():
-    """Audyt 19.20: mikro-wywolanie skrotowcow nie placi za myslenie, ktorego nikt nie zapisze."""
-    from types import SimpleNamespace
-    widziane = []
-
-    def _stub(klient, **kw):
-        widziane.append(klient.myslenie_dev)
-        return "z.B. | zum Beispiel\nusw. | und so weiter", "end_turn"
-
-    klient = SimpleNamespace(myslenie_dev="high", myslenie_zapis=None)
-    stary = cl.wywolaj_llm
-    cl.wywolaj_llm = _stub
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            bd._wygeneruj_skrotowce_llm(klient, "de", "Deutsch", "stub")
-    finally:
-        cl.wywolaj_llm = stary
-    assert widziane == [""]
-    assert klient.myslenie_dev == "high"
+def test_sekcja_oddaje_dziennik_wywolan_pomocniczych():
+    """Sekcja zbiera do wlasnego pliku, ale po niej dziennik klienta wraca na miejsce."""
+    dziennik: list[str] = []
+    klient = SimpleNamespace(myslenie_zapis=dziennik)
+    with _srodowisko(_bez_markera):
+        ok, _wynik, log = _przebieg(klient=klient)
+        assert ok, log
+    assert klient.myslenie_zapis is dziennik and dziennik == []
 
 
 # ---------------------------------------------------------------------------

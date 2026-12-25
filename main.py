@@ -777,7 +777,7 @@ class HomePanel(wx.Panel):
                         "# is used; with it, the whole engine uses that OpenRouter model id.\n"
                         "# LLM_PROVIDER=openrouter\n"
                         "# OPENROUTER_API_KEY=PASTE_YOUR_KEY_HERE\n"
-                        "# LLM_MODEL=anthropic/claude-sonnet-5.5\n"
+                        "# LLM_MODEL=anthropic/claude-sonnet-5.6\n"
                         "\n"
                         "# --- Advanced (v18.4): use another OpenAI-compatible provider ---\n"
                         "# Uncomment and fill ALL FOUR lines to route the ENTIRE engine to any\n"

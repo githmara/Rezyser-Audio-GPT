@@ -1,16 +1,15 @@
 """
-test_myslenie_dev.py - płatne myślenie rodziny tłumaczy jest do przeczytania (audyt 19.20).
+test_myslenie_dev.py - płatne myślenie modelu jest do przeczytania (19.20, runtime od 19.24).
 
-Pilnuje trzech rzeczy, których nie widzi żadna bramka treści:
-  1. brat od AKCENTÓW (jedyny z `myslenie=True` w `tlumacz_rdzen`) prosi
-     o streszczenie myślenia (`display: summarized`) - bez niego Sonnet 5.5
-     oddaje myślenie pominięte, za które płacimy, a nie ma czego zapisać;
-     streszczenie trafia do `skrypty/myslenie_akcent_*.md`, także po próbie
-     zakończonej wyjątkiem, a plik poprzedniego przebiegu nie przeżywa nowego;
+Pilnuje rzeczy, których nie widzi żadna bramka treści:
+  1. rdzeń autotłumaczy prosi o streszczenie myślenia i oddaje je wołającemu;
+     brat od AKCENTÓW zapisuje je do `skrypty/myslenie_akcent_*.md`, także po
+     próbie zakończonej wyjątkiem, a plik poprzedniego przebiegu nie przeżywa;
   2. odrzucone `reasoning` OpenRoutera rozpoznaje wskazane pole (`param`),
      a nie samo słowo w treści błędu (bliźniak ATA 2.0.1, Z1);
-  3. pamięć odrzuceń `reasoning` ma effort w kluczu (bliźniak ATA 2.0.1, Z3):
-     odrzucone `high` dev-toola nie zdejmuje `low` runtime'u.
+  3. pamięć odrzuceń `reasoning` ma effort w kluczu (bliźniak ATA 2.0.1, Z3);
+  4. effort podbijamy tylko tam, gdzie myślenie da się przeczytać;
+  6. `dziennik_myslenia`: zapis aplikacji i braci, limit rozmiaru, zero wyjątków.
 
 Mock SDK, zero wywołań API.
 
@@ -26,6 +25,7 @@ import pytest
 
 import buduj_wielojezyczne_akcenty as ak
 import core_llm as cl
+import dziennik_myslenia as dm
 import tlumacz_rdzen as tr
 from test_openrouter import _Sdk
 
@@ -67,15 +67,14 @@ class _Anthropic:
         return self
 
 
-def _rdzen(odpowiedzi: list, myslenie: bool = True, zbieraj: bool = True):
+def _rdzen(odpowiedzi: list, zbieraj: bool = True):
     sdk = _Anthropic(odpowiedzi)
     klient = cl.KlientLLM(cl.PROVIDER_ANTHROPIC, sdk)
     if zbieraj:
         klient.myslenie_zapis = []
     wynik = tr.wywolaj_llm(klient, model="claude-sonnet-5-5", system="T.",
                            nazwa_celu="Suomi", kod="fi",
-                           pozycje=[(1, "pole", "Dom")], max_tokens=1000,
-                           myslenie=myslenie)
+                           pozycje=[(1, "pole", "Dom")], max_tokens=1000)
     return wynik, klient, sdk.wyslane
 
 
@@ -83,6 +82,7 @@ def _rdzen(odpowiedzi: list, myslenie: bool = True, zbieraj: bool = True):
 def _czysta_pamiec_sesji():
     cl._BEZ_REASONING.clear()
     cl._BEZ_JSON_SCHEMA.clear()
+    cl._DIALEKT_SESJI.clear()
     cl._OSTRZEZENIA_MYSLENIA.clear()
     yield
     cl._BEZ_REASONING.clear()
@@ -100,19 +100,6 @@ def test_rdzen_prosi_o_streszczenie_i_je_zbiera():
 def test_rdzen_bez_zbierajacego_nie_pada():
     wynik, klient, _ = _rdzen(["Myślę."], zbieraj=False)
     assert wynik == {1: "Talo"} and klient.myslenie_zapis is None
-
-
-def test_odrzucony_display_jedno_ponowienie_z_golym_adaptive():
-    wynik, _, wyslane = _rdzen([
-        BadRequestError("thinking.display: Extra inputs are not permitted"), "",
-    ])
-    assert wynik == {1: "Talo"}
-    assert wyslane[1]["thinking"] == {"type": "adaptive"}
-
-
-def test_bez_myslenia_nie_prosi_o_streszczenie():
-    _, _, wyslane = _rdzen([""], myslenie=False)
-    assert wyslane[0]["thinking"] != cl.MYSLENIE_CZYTELNE
 
 
 # --- 1b. brat od akcentów: zapis obok draftu --------------------------------
@@ -163,18 +150,17 @@ def test_cudze_pole_nie_zdejmuje_reasoning():
         ('{"opcje": []}', "stop"),
     ])
     klient = cl.KlientLLM(cl.PROVIDER_OPENROUTER, sdk)
-    klient.myslenie_dev = "high"
     schemat = {"type": "object", "properties": {"opcje": {"type": "array"}}}
     cl.wywolaj_llm(klient, model="claude-sonnet-5-5", system="s",
                    messages=[{"role": "user", "content": "x"}], max_tokens=100,
                    temperature=1.0, timeout=5.0, schema_json=schemat, wymusz_json=True)
     wyslane = sdk.chat.completions.wyslane
-    assert wyslane[1]["extra_body"] == {"reasoning": {"effort": "high"}}
+    assert wyslane[1]["extra_body"] == {"reasoning": {"effort": "medium"}}
     assert not cl._BEZ_REASONING
 
 
 # --- 3. Z3: pamięć odrzuceń per effort --------------------------------------
-def test_odrzucone_high_nie_zdejmuje_low():
+def test_odrzucony_effort_nie_zdejmuje_innego_poziomu(monkeypatch):
     sdk = _Sdk([
         BadRequestError("Invalid value for reasoning.effort", param="reasoning.effort"),
         ("przeklad", "stop"),
@@ -182,29 +168,19 @@ def test_odrzucone_high_nie_zdejmuje_low():
         ("przeklad 2", "stop"),
     ])
     klient = cl.KlientLLM(cl.PROVIDER_OPENROUTER, sdk)
-
-    def _wywolaj():
-        cl.wywolaj_llm(klient, model="claude-sonnet-5-5", system="s",
-                       messages=[{"role": "user", "content": "x"}], max_tokens=100,
-                       temperature=1.0, timeout=5.0)
-
-    klient.myslenie_dev = "high"
-    _wywolaj()
-    klient.myslenie_dev = ""
-    _wywolaj()
-    klient.myslenie_dev = "high"
-    _wywolaj()
+    for poziom in ("medium", "low", "medium"):
+        monkeypatch.setattr(cl, "EFFORT_MYSLENIA", poziom)
+        _tekst(klient)
     wyslane = sdk.chat.completions.wyslane
-    assert wyslane[1].get("extra_body") is None                       # high zdjęte
+    assert wyslane[1].get("extra_body") is None                       # medium zdjęte
     assert wyslane[2]["extra_body"] == {"reasoning": {"effort": "low"}}  # low żyje
-    assert wyslane[3].get("extra_body") is None                       # high zapamiętane
+    assert wyslane[3].get("extra_body") is None                       # medium zapamiętane
 
 
 # --- 4. czytelność decyduje o podbiciu; ostrzeżenia w obie strony -----------
-def _openrouter(model_override: str = "", effort: str = "", odpowiedzi=None):
+def _openrouter(model_override: str = "", odpowiedzi=None):
     sdk = _Sdk(odpowiedzi or [("ok", "stop")] * 3)
     klient = cl.KlientLLM(cl.PROVIDER_OPENROUTER, sdk, model_override=model_override)
-    klient.myslenie_dev = effort
     return klient, sdk.chat.completions.wyslane
 
 
@@ -215,7 +191,7 @@ def _tekst(klient):
 
 
 def test_gpt_przez_openroutera_nie_dostaje_podbitego_effortu(capsys):
-    klient, wyslane = _openrouter("openai/gpt-6.1-sol", "high")
+    klient, wyslane = _openrouter("openai/gpt-6.1-sol")
     _tekst(klient)
     _tekst(klient)
     assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "low"}}
@@ -224,55 +200,29 @@ def test_gpt_przez_openroutera_nie_dostaje_podbitego_effortu(capsys):
     assert out.count("cannot return readable thinking") == 1   # raz na model
 
 
-def test_claude_przez_openroutera_dostaje_high_bez_ostrzezenia(capsys):
-    klient, wyslane = _openrouter("", "high")
+def test_claude_przez_openroutera_mysli_czytelnie_bez_ostrzezenia(capsys):
+    klient, wyslane = _openrouter()
     _tekst(klient)
-    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "high"}}
+    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "medium"}}
     assert "⚠️" not in capsys.readouterr().out
 
 
-def test_gpt_bez_myslenia_ostrzega_ze_mysli_zawsze(capsys):
-    klient, wyslane = _openrouter("openai/gpt-6-luna")
-    _tekst(klient)
-    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "low"}}
-    assert "cannot be switched off" in capsys.readouterr().out
-
-
-def test_claude_bez_myslenia_przez_openroutera_milczy(capsys):
-    klient, _ = _openrouter()
-    _tekst(klient)
-    assert "⚠️" not in capsys.readouterr().out
-
-
-@pytest.mark.parametrize("effort, fraza", [
-    ("high", "cannot return readable thinking"),
-    ("", "DEFAULT effort"),
-])
-def test_compat_ostrzega_w_obie_strony(capsys, effort, fraza):
+def test_compat_ostrzega_ze_nie_ma_pola(capsys):
     sdk = _Sdk([("ok", "stop")])
     klient = cl.KlientLLM(cl.PROVIDER_OPENAI_COMPAT, sdk, model_override="gpt-6.1-sol")
-    klient.myslenie_dev = effort
     _tekst(klient)
     assert "extra_body" not in sdk.chat.completions.wyslane[0]
-    assert fraza in capsys.readouterr().out
+    assert "DEFAULT effort" in capsys.readouterr().out
 
 
-def test_rdzen_z_mysleniem_na_zapasie_openroutera_mapuje_effort():
+def test_rdzen_na_zapasie_openroutera_mysli_tak_samo():
     klient, wyslane = _openrouter(odpowiedzi=[(ODP, "stop")])
-    klient.myslenie_zapis = []
     wynik = tr.wywolaj_llm(klient, model="claude-sonnet-5-5", system="T.",
                            nazwa_celu="Suomi", kod="fi", pozycje=[(1, "pole", "Dom")],
-                           max_tokens=1000, myslenie=True)
+                           max_tokens=1000)
     assert wynik == {1: "Talo"}
-    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": tr.MYSLENIE_RDZENIA}}
-    assert klient.myslenie_dev == ""                  # przywrócone po wywołaniu
-
-
-def test_rdzen_bez_myslenia_na_zapasie_zostaje_przy_low():
-    klient, wyslane = _openrouter(odpowiedzi=[(ODP, "stop")])
-    tr.wywolaj_llm(klient, model="claude-sonnet-5-5", system="T.", nazwa_celu="Suomi",
-                   kod="fi", pozycje=[(1, "pole", "Dom")], max_tokens=1000)
-    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "low"}}
+    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "medium"}}
+    assert wyslane[0]["max_tokens"] == 1000 + cl.ZAPAS_TOKENOW_MYSLENIA
 
 
 # --- 5. audyt delty 19.20: F1, F3, H1 ----------------------------------------
@@ -283,19 +233,20 @@ def test_blad_formatu_wspominajacy_rozumowanie_nie_zdejmuje_reasoning():
     assert cl._czy_odrzucono_reasoning(BadRequestError("Reasoning is mandatory")) is True
 
 
-def test_odrzucony_effort_bez_doplaty_i_z_ostrzezeniem(capsys):
-    klient, wyslane = _openrouter("", "high", odpowiedzi=[
+def test_odrzucony_effort_zostawia_zapas_i_ostrzega(capsys):
+    klient, wyslane = _openrouter(odpowiedzi=[
         BadRequestError("Invalid reasoning effort"), ("a", "stop"), ("b", "stop")])
-    _tekst(klient)                                    # odrzucone high, ponowienie bez pola
+    _tekst(klient)                                    # odrzucone, ponowienie bez pola
     _tekst(klient)
     assert wyslane[2].get("extra_body") is None
-    assert wyslane[2]["max_tokens"] == 100            # bez dopłaty na myślenie, które nie idzie
-    assert "rejected the thinking effort 'high'" in capsys.readouterr().out
+    # Bez pola model myśli na swoim domyślnym poziomie, więc zapas zostaje.
+    assert wyslane[2]["max_tokens"] == 100 + cl.ZAPAS_TOKENOW_MYSLENIA
+    assert "rejected the thinking effort 'medium'" in capsys.readouterr().out
 
 
 def test_nieczytelny_po_odrzuconym_low_nie_obiecuje_low(capsys):
     cl._BEZ_REASONING.add((cl.PROVIDER_OPENROUTER, "openai/gpt-6.1-sol", "low"))
-    klient, wyslane = _openrouter("openai/gpt-6.1-sol", "high")
+    klient, wyslane = _openrouter("openai/gpt-6.1-sol")
     _tekst(klient)
     assert wyslane[0].get("extra_body") is None
     out = capsys.readouterr().out
@@ -317,6 +268,59 @@ def test_zablokowany_stary_plik_myslenia_nie_wywraca_pary(tmp_path, monkeypatch,
                            "fi", model="m", dry_run=False, pary=ak.pary_akcentowe(),
                            cp=None) is False
     assert "STALE" in capsys.readouterr().out
+
+
+# --- 6. dziennik myślenia ------------------------------------------------------
+def test_aplikacja_dopisuje_myslenie_do_pliku_obok_programu(tmp_path, monkeypatch):
+    monkeypatch.setattr(dm.sciezki, "KATALOG_BAZOWY_STR", str(tmp_path))
+    for panel, mysl in (("rezyser", "Ważę zakończenie sceny."), ("poliglota", "Termin ä.")):
+        klient = dm.podlacz(cl.KlientLLM(cl.PROVIDER_ANTHROPIC, _Anthropic([mysl])), panel)
+        _tekst(klient)
+    tekst = (tmp_path / dm.PLIK_APLIKACJI).read_text(encoding="utf-8")
+    assert "— rezyser\n\nWażę zakończenie sceny." in tekst and "— poliglota\n\nTermin ä." in tekst
+    assert dm.podlacz(None, "rezyser") is None        # brak klucza = brak klienta
+
+
+def test_panele_podlaczaja_dziennik():
+    """Bez podłączenia myślenie jest płatne i przepada - żaden inny test tego nie widzi."""
+    from pathlib import Path
+    for plik in ("gui_poliglota.py", "gui_rezyser.py", "opowiesci_ai.py"):
+        tekst = Path(cl.__file__).with_name(plik).read_text(encoding="utf-8")
+        assert tekst.count("cl.zbuduj_klienta(") == tekst.count("dziennik_myslenia.podlacz(") == 1, plik
+
+
+def test_dziennik_przycina_do_mlodszej_polowy(tmp_path, monkeypatch):
+    monkeypatch.setattr(dm, "LIMIT_BAJTOW", 2000)
+    dziennik = dm.DziennikMyslenia(tmp_path / "m.txt")
+    for i in range(60):
+        dziennik.append(f"wpis {i} zażółć")
+        assert (tmp_path / "m.txt").stat().st_size <= 2000
+    tekst = (tmp_path / "m.txt").read_text(encoding="utf-8")
+    assert tekst.startswith("## ") and "wpis 59 " in tekst and "wpis 0 " not in tekst
+
+
+def test_dziennik_brata_zaczyna_od_nowa_i_nigdy_nie_rzuca(tmp_path):
+    for przebieg in ("pierwszy", "drugi"):
+        dziennik = dm.dziennik_brata(tmp_path, "buduj_wielojezyczne_ui")
+        dziennik.append(przebieg)
+        dziennik.append("dalej")
+    tekst = (tmp_path / "skrypty" / "myslenie_ui.md").read_text(encoding="utf-8")
+    assert "pierwszy" not in tekst and "drugi" in tekst and "dalej" in tekst
+    dm.DziennikMyslenia(tmp_path).append("cel jest katalogiem")   # OSError połknięty
+
+
+def test_akcenty_i_docs_oddaja_dziennik_po_probie(tmp_path, monkeypatch):
+    monkeypatch.setattr(ak, "ROOT", tmp_path)
+
+    def _llm(klient, **_kw):
+        raise RuntimeError("chunk failed")
+
+    monkeypatch.setattr(ak.tlumacz_rdzen, "wywolaj_llm", _llm)
+    dziennik = dm.dziennik_brata(tmp_path, "x")
+    klient = SimpleNamespace(myslenie_zapis=dziennik)
+    ak.generuj_pare(klient, "pl", "testowy_nieistniejacy", "fi", model="m", dry_run=False,
+                    pary=ak.pary_akcentowe(), cp=None)
+    assert klient.myslenie_zapis is dziennik
 
 
 if __name__ == "__main__":

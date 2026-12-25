@@ -51,7 +51,7 @@ import core_llm as cl
 import core_markdown
 from i18n import aktualny_jezyk, t
 
-MODEL_SKANY = "claude-sonnet-5-5"
+MODEL_SKANY = "claude-sonnet-5-6"
 #: Strona formularza to 420–610 tokenów wyjścia (zmierzone); limit jest
 #: zabezpieczeniem przed urwaniem gęstej strony tekstu, nie budżetem.
 MAX_TOKENS_STRONA = 8000
@@ -217,9 +217,10 @@ _FILTRY_STRATNE = frozenset({"DCTDecode", "JPXDecode"})
 #: wyjścia, z zapasem. Hardkod świadomy — lista = zewnętrzny rejestr, jak
 #: `core_llm._MODELE_BEZ_TEMPERATURY`. Model spoza listy → „koszt nieznany".
 KOSZT_STRONY_USD: dict[str, float] = {
-    # 5.6 myśli zawsze (effort `low`): cena ta sama, wyjście z zapasem na myślenie.
-    "claude-sonnet-5-6": 0.016,
-    "claude-opus-5-6": 0.032,
+    # Sonnet 5.6 z myśleniem `medium`, syntetyczne skany, 2026-12-25: formularz
+    # do 0,0097, pełna strona prozy 0,0125 (3016 tokenów wejścia); reszta to zapas.
+    "claude-sonnet-5-6": 0.014,
+    "claude-opus-5-6": 0.028,
     "claude-sonnet-5-5": 0.012,
     "claude-sonnet-5": 0.012,
     "claude-opus-5-5": 0.024,

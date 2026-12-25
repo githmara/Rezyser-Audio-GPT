@@ -183,7 +183,8 @@ def test_wpis_dla_starszego_zrodla_jest_ignorowany():
         _przyjmij(1)
         tcp._licznik["blok"] = 0
         ok, log = _cicho(
-            bd._tlumacz_pojedyncza_sekcje, tcp.KOD, tcp.NAZWA_PL, None, "test.yaml",
+            bd._tlumacz_pojedyncza_sekcje, tcp.KOD, tcp.NAZWA_PL,
+            tcp.SimpleNamespace(myslenie_zapis=None), "test.yaml",
             tcp.RDZEN, KLUCZ, tcp.TRESC_PL + "Nowe zdanie źródła.\n",
             dry_run=False, model="stub", prompt_dodatkowy="")
         assert "OLDER" in log, log

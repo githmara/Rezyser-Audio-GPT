@@ -31,7 +31,7 @@ Interaktywne gry tekstowe prowadzone przez AI w roli silnika narracyjnego. W odr
 * **Tryb Wyborów:** każda tura kończy się 3-5 ponumerowanymi opcjami A-E. Najbardziej intuicyjny tryb dla niewidomych graczy — NVDA czyta opcje, klikasz Tab i Enter.
 * **Tryb Mniejsze Zło:** jak Wybory, ale każda opcja jest niekorzystna moralnie, fizycznie lub strategicznie. Od v15.2 dodatkowa „fiolka" — reusable ZERO-numerowana opcja desperackiego ratunku, której efekty są pseudolosowe (60% szkodliwe / 30% zaburzające percepcję / 10% rzadko-korzystne, rozkład wymuszany Pythonem, LLM nie ma jak wymyślić zbawiennego skutku).
 * **Tryb Swobodny:** dowolna akcja wolnym tekstem („spróbuję otworzyć drzwi"), silnik proponuje 1-3 sugestie ale nie wymusza wyboru.
-* **Jeden model AI dla wszystkich trybów:** od v18.1 wszystkie tryby Opowieści korzystają z tego samego, wspólnego modelu (domyślnie i zalecanie Anthropic Claude Sonnet 5.5) — mocniejszy model rygorystycznie trzyma się zasad świata (kluczowe zwłaszcza w trybie Mniejsze Zło, gdzie każda opcja musi być realnie niekorzystna).
+* **Jeden model AI dla wszystkich trybów:** od v18.1 wszystkie tryby Opowieści korzystają z tego samego, wspólnego modelu (domyślnie i zalecanie Anthropic Claude Sonnet 5.6) — mocniejszy model rygorystycznie trzyma się zasad świata (kluczowe zwłaszcza w trybie Mniejsze Zło, gdzie każda opcja musi być realnie niekorzystna).
 
 
 ### 3. Poliglota (Ctrl+2, Tłumacz AI + Akcenty TTS)
@@ -68,7 +68,7 @@ Cały interfejs GUI, dokumentacja (`docs/manual.<iso>.html`) oraz większość k
 
 Zalecanym i domyślnym dostawcą AI jest Anthropic (Claude) — wszystkie prompty systemowe są pod niego dostrojone, więc to on daje najwyższą jakość narracji, najlepsze trzymanie się zasad świata i najbardziej naturalną prozę. Konsolidacja na Claude przebiegła etapami (Reżyser w v18.0, Opowieści w v18.1, Poliglota i postprodukcja w v18.2) — wynikła z empirycznie potwierdzonej przewagi w trzymaniu się zasad świata, naturalności prozy i unikaniu klisz.
 
-* **Anthropic Claude Sonnet 5.5 (domyślny filar jakości):** Silnik CAŁEJ inteligencji aplikacji. Odpowiada za narrację twórczą (reżyserowanie skryptów, pisanie tradycyjnej prozy Audiobooka, Burzę Mózgów oraz WSZYSTKIE tryby Opowieści — Wybory, Mniejsze Zło, Swobodny — wraz z generowaniem streszczeń i przerywników Cinematic), zaawansowane tłumaczenia z zachowaniem kontekstu wieloblokowego (Poliglota), a także mikrozadania: iteracyjne nadawanie literackich tytułów rozdziałom oraz wykrywanie kodu języka treści.
+* **Anthropic Claude Sonnet 5.6 (domyślny filar jakości):** Silnik CAŁEJ inteligencji aplikacji. Odpowiada za narrację twórczą (reżyserowanie skryptów, pisanie tradycyjnej prozy Audiobooka, Burzę Mózgów oraz WSZYSTKIE tryby Opowieści — Wybory, Mniejsze Zło, Swobodny — wraz z generowaniem streszczeń i przerywników Cinematic), zaawansowane tłumaczenia z zachowaniem kontekstu wieloblokowego (Poliglota), a także mikrozadania: iteracyjne nadawanie literackich tytułów rozdziałom oraz wykrywanie kodu języka treści.
 
 * **OpenRouter (opcja zaawansowana, od v19.11):** Te same modele Claude — albo dowolny inny model — przez jedno konto OpenRouter: `LLM_PROVIDER=openrouter` i `OPENROUTER_API_KEY` w pliku `golden_key.env`. Bez `LLM_MODEL` program sam przelicza nazwy modeli Claude na identyfikatory OpenRoutera, więc jakość zostaje taka jak z kluczem Anthropic. Pełna instrukcja w głównym manualu (KROK 2B).
 

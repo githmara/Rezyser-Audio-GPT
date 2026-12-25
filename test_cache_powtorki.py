@@ -40,6 +40,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -158,7 +159,7 @@ def _przebieg() -> tuple[bool, str]:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
         ok, _tresc = bd._tlumacz_pojedyncza_sekcje(
-            KOD, NAZWA_PL, None, "test.yaml", RDZEN, bd.KLUCZ_LEGACY, TRESC_PL,
+            KOD, NAZWA_PL, SimpleNamespace(myslenie_zapis=None), "test.yaml", RDZEN, bd.KLUCZ_LEGACY, TRESC_PL,
             dry_run=False, model="stub", prompt_dodatkowy="")
     return ok, buf.getvalue()
 

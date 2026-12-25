@@ -4,10 +4,10 @@ test_llm_pdf.py — `core_llm.wywolaj_llm_z_pdf`: PDF w treści wywołania (v19.
 Kontrakt odczytu stron bez warstwy tekstu modelem z obrazem, per provider:
   1. anthropic: blok `document` (base64, application/pdf) MIĘDZY kontekstem
      a instrukcją, ta sama drabina `thinking` co `wywolaj_llm`
-     (`between_tools` na Sonnet 5.5), bez niedomyślnej `temperature`;
+     (czytelne myślenie), bez niedomyślnej `temperature`;
   2. openrouter: część `file` z data URL, parser `native` (bez niego
      OpenRouter sam dobiera silnik, a `pdf-text` ze skanu oddaje pustkę),
-     `reasoning` low (wyłączyć się nie da, domyślne = 2× tokenów wyjścia);
+     `reasoning` jawnie (wyłączyć się nie da);
      odrzucone `reasoning` = jedno ponowienie bez niego, inny 400 = bez
      ponowień;
   3. openai_compat: `BladFunkcjiNiedostepnej` PRZED jakimkolwiek wywołaniem;
@@ -110,7 +110,7 @@ def test_anthropic_dokument_miedzy_kontekstem_a_instrukcja():
     assert zrodlo["media_type"] == "application/pdf"
     assert base64.standard_b64decode(zrodlo["data"]) == PDF
     assert kw["system"] == "SYS" and kw["model"] == "claude-sonnet-5-5"
-    assert kw["thinking"] == {"type": "between_tools"}
+    assert kw["thinking"] == cl.MYSLENIE_CZYTELNE
     assert klient.udane
 
 
@@ -135,7 +135,7 @@ def test_anthropic_limit_to_blad_limitu():
 
 # ----------------------------------------------------------- openrouter ---
 
-def test_openrouter_plik_parser_native_i_reasoning_low():
+def test_openrouter_plik_parser_native_i_reasoning():
     klient, sdk = _klient(cl.PROVIDER_OPENROUTER, [("# Tytul", "stop")])
     assert _wywolaj(klient, tekst_przed="ctx") == ("# Tytul", "stop")
     kw = sdk.wyslane[0]
@@ -148,7 +148,7 @@ def test_openrouter_plik_parser_native_i_reasoning_low():
     assert base64.standard_b64decode(url.split(",", 1)[1]) == PDF
     assert kw["extra_body"] == {
         "plugins": [{"id": "file-parser", "pdf": {"engine": "native"}}],
-        "reasoning": {"effort": "low"},
+        "reasoning": {"effort": "medium"},
     }
     assert "temperature" not in kw
 

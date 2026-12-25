@@ -43,7 +43,7 @@ tresc:
     * **Choices Mode:** each turn ends with 3-5 numbered options A-E. The most intuitive mode for blind players — NVDA reads the options aloud, you press Tab and Enter.
     * **Lesser Evil Mode:** like Choices, but every option is disadvantageous — morally, physically, or strategically. Since v15.2 there's an additional "vial" — a reusable ZERO-numbered option representing a desperate rescue attempt, whose effects are pseudo-random (60% harmful / 30% perception-disrupting / 10% rarely beneficial, with the distribution forced by Python so the LLM has no way to invent a favorable outcome).
     * **Free Mode:** any action typed as free text ("I try to open the door"), the engine proposes 1-3 suggestions but doesn't force a choice.
-    * **One AI model for all modes:** since v18.1 all Stories modes use the same, shared model (Anthropic Claude Sonnet 5.5 by default and recommended) — a more powerful model that rigorously adheres to the rules of the world (especially crucial in Lesser Evil Mode, where every option must be genuinely disadvantageous).
+    * **One AI model for all modes:** since v18.1 all Stories modes use the same, shared model (Anthropic Claude Sonnet 5.6 by default and recommended) — a more powerful model that rigorously adheres to the rules of the world (especially crucial in Lesser Evil Mode, where every option must be genuinely disadvantageous).
   modul_poliglota: |
     ### 3. Polyglot (Ctrl+2, AI Translator + TTS Accents)
 
@@ -75,7 +75,7 @@ tresc:
 
     The recommended and default AI provider is Anthropic (Claude) — all system prompts are tuned for it, so it delivers the highest narration quality, the best adherence to world rules, and the most natural prose. The consolidation on Claude happened in stages (Director in v18.0, Stories in v18.1, Polyglot and post-production in v18.2) — it resulted from an empirically confirmed advantage in adhering to world rules, naturalness of prose, and avoiding clichés.
 
-    * **Anthropic Claude Sonnet 5.5 (the default quality pillar):** The engine of ALL of the application's intelligence. It handles creative narration (directing scripts, writing traditional Audiobook prose, Brainstorm, and ALL Stories modes — Choices, Lesser Evil, Freeform — including the generation of summaries and Cinematic interludes), advanced translations that preserve multi-block context (Polyglot), as well as micro-tasks: iteratively giving chapters literary titles and detecting the language code of the content.
+    * **Anthropic Claude Sonnet 5.6 (the default quality pillar):** The engine of ALL of the application's intelligence. It handles creative narration (directing scripts, writing traditional Audiobook prose, Brainstorm, and ALL Stories modes — Choices, Lesser Evil, Freeform — including the generation of summaries and Cinematic interludes), advanced translations that preserve multi-block context (Polyglot), as well as micro-tasks: iteratively giving chapters literary titles and detecting the language code of the content.
 
     * **OpenRouter (advanced option, since v19.11):** The same Claude models — or any other model — through a single OpenRouter account: `LLM_PROVIDER=openrouter` and `OPENROUTER_API_KEY` in the `golden_key.env` file. Without `LLM_MODEL`, the program automatically converts Claude model names into OpenRouter identifiers, so the quality stays the same as with an Anthropic key. Full instructions are in the main manual (STEP 2B).
 

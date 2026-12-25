@@ -88,6 +88,7 @@ import yaml
 
 import core_llm as cl
 import dev_yaml
+import dziennik_myslenia
 import przeglad_tlumaczen
 import tlumacz_bramki
 import tlumacz_rdzen
@@ -111,12 +112,6 @@ RUNTIME_DIR = ROOT / "runtime"
 FOLDER_GUI = "gui"
 FOLDER_DOKUMENTACJA = "dokumentacja"
 KOD_ZRODLOWY = "pl"
-
-# Effort myślenia tego brata (v19.20) — `KlientLLM.myslenie_dev`. Natywnie
-# `thinking: adaptive` + `output_config.effort`, na OpenRouterze
-# `reasoning.effort`; na `openai_compat` bez efektu. Pomiar 2026-11-15:
-# `high` = 620–789 tokenów myślenia na sekcję 6982 zn. (PL→fi).
-MYSLENIE_DOCS = "high"
 
 # 13.4: skrypt obsługuje WSZYSTKIE szablony z ``dictionaries/pl/gui/dokumentacja/``
 # (manual.yaml + dictionaries.yaml + przyszłe). Wcześniej wpis ``NAZWA_MANUAL``
@@ -274,12 +269,7 @@ def _wygeneruj_skrotowce_llm(
         f"No numbering, no commentary, no blank lines. If {nazwa_natywna} rarely uses "
         f"dotted abbreviations, give the closest common written shortenings anyway."
     )
-    # Mikro-wywołanie pomocnicze idzie BEZ myślenia dev (audyt 19.20): `myslenie_dev`
-    # to cecha klienta, a tu płacilibyśmy za high, którego streszczenia nikt nie zapisze.
-    myslenie_dev = getattr(klient, "myslenie_dev", "")
     try:
-        if myslenie_dev:
-            klient.myslenie_dev = ""
         surowa_raw, stop_reason = cl.wywolaj_llm(
             klient,
             model=model,
@@ -294,9 +284,6 @@ def _wygeneruj_skrotowce_llm(
         print(f"⚠️  {kod}: LLM abbreviation generation failed ({exc}); "
               f"the Odwracacz block will be skipped (will retry in this run).")
         return None   # stan PRZEJŚCIOWY — nie wolno go zacementować w cache'u
-    finally:
-        if myslenie_dev:
-            klient.myslenie_dev = myslenie_dev
 
     # Ucięcie odpowiedzi (v18.30.0). `core_llm` niczego nie rzuca — zwraca
     # `stop_reason`, a ten do v18.29.0 lądował w `_stop` i był wyrzucany. Parser
@@ -1100,7 +1087,7 @@ def zapisz_myslenie(kod: str, nazwa_pliku: str, rdzen: str, klucz: str,
                     proby: list[tuple[int, list[str]]]) -> Path | None:
     """Zapisuje streszczenia myślenia modelu z prób sekcji (`skrypty/myslenie_*.md`).
 
-    Płacimy za myślenie `high` (MYSLENIE_DOCS), więc ma być do przeczytania OBOK
+    Płacimy za myślenie, więc ma być do przeczytania OBOK
     przekładu: tu widać decyzje terminologiczne (co zostawić po angielsku, jak
     oddać nazwę trybu), które recenzent sprawdza w drafcie. Nadpisywany per
     sekcja; brak streszczeń (model nie myślał, cache wznowienia) = brak pliku.
@@ -1614,15 +1601,13 @@ def _tlumacz_pojedyncza_sekcje(
     # Próby, które doszły do etapu zarzutów (twarde bramki przeszły) — przy
     # ubiciu sekcji lądują w `skrypty/` zamiast przepadać.
     proby_odrzucone: list[dict] = []
-    # Streszczenia myślenia per próba (MYSLENIE_DOCS) — zapisywane zaraz po
+    # Streszczenia myślenia per próba — zapisywane zaraz po
     # każdej próbie, więc zostają także po ubiciu sekcji.
     myslenie_prob: list[tuple[int, list[str]]] = []
 
     def _zachowaj_myslenie(proba: int) -> None:
-        zebrane = getattr(klient, "myslenie_zapis", None)
-        if zebrane is None:
-            return
-        klient.myslenie_zapis = None
+        zebrane = klient.myslenie_zapis
+        klient.myslenie_zapis = dziennik
         myslenie_prob.append((proba, zebrane))
         try:
             cel = zapisz_myslenie(kod, nazwa_pliku, rdzen, klucz_sekcji, myslenie_prob)
@@ -1685,10 +1670,10 @@ def _tlumacz_pojedyncza_sekcje(
             print(f"🔁  {kod}/{nazwa_pliku}{sufiks}: powtórka z "
                   f"{len(zarzuty)} zarzutami…")
 
-        # Myślenie (MYSLENIE_DOCS) zbierane per próba i zapisywane także wtedy,
-        # gdy próba skończy się wyjątkiem — zapłacone, więc do przeczytania.
-        if getattr(klient, "myslenie_dev", ""):
-            klient.myslenie_zapis = []
+        # Myślenie zbierane per próba i zapisywane także wtedy, gdy próba
+        # skończy się wyjątkiem — zapłacone, więc do przeczytania.
+        dziennik = getattr(klient, "myslenie_zapis", None)
+        klient.myslenie_zapis = []
         try:
             wynik = tlumacz_dlugi_tekst(
                 tresc=payload,
@@ -2599,8 +2584,8 @@ def _parsuj_argumenty() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model",
-        default="claude-sonnet-5-5",
-        help="Anthropic Claude model for the main translation (default: claude-sonnet-5-5).",
+        default="claude-sonnet-5-6",
+        help="Anthropic Claude model for the main translation (default: claude-sonnet-5-6).",
     )
     parser.add_argument(
         "-k", "--klucz",
@@ -2790,10 +2775,9 @@ def _zainicjuj_klienta(*, potwierdz: bool = True) -> Any:
             "   + OPENAI_API_KEY + LLM_MODEL.\n"
             "   The same file the GUI uses (System Check in Director mode)."
         )
-    # Myślenie dev-only (v19.20, decyzja maintainera 2026-11-16): runtime nie
-    # myśli, ale ten brat przekłada najdłuższą prozę projektu i to jego
-    # odrzuty kosztują najwięcej. `core_llm` dopłaca budżet tokenów i czasu.
-    klient.myslenie_dev = MYSLENIE_DOCS
+    # Sekcje mają własne pliki (`zapisz_myslenie`); tu ląduje myślenie wywołań
+    # pomocniczych, np. listy skrótowców.
+    klient.myslenie_zapis = dziennik_myslenia.dziennik_brata(ROOT, "docs_pomocnicze")
     return klient
 
 

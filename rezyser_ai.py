@@ -395,12 +395,11 @@ def _wywolaj_claude(
     schema_json: dict | None = None,
     slad: list[dict] | None = None,
 ) -> tuple[str, str | None]:
-    """Wywołuje warstwę LLM (proza, BEZ reasoningu) → (tekst, stop_reason).
+    """Wywołuje warstwę LLM (proza/JSON) → (tekst, stop_reason).
 
-    Bez myślenia (dialekt modelu, patrz ``core_llm.thinking_bez_myslenia``) —
-    tryby narracyjne to czysta proza/JSON, reasoning tylko
-    dodawałby latencję i koszt. ``temperature`` z przepisu (Sonnet 4.6 ją honoruje
-    jako jedyny parametr próbkowania — bez ``top_p``). Timeout per-wywołanie przez
+    Myślenie, effort i zapas tokenów ustala ``core_llm`` (jednakowo dla całego
+    runtime'u). ``temperature`` z przepisu czytają już tylko endpointy spoza
+    Anthropic. Timeout per-wywołanie przez
     ``with_options`` (SDK Anthropic nie przyjmuje ``timeout=`` na ``messages.create``).
 
     ``segmenty`` (role pre-v18 dla ``openai_compat``) przekazujemy bez zmian — na
@@ -2009,7 +2008,7 @@ def wywnioskuj_kod_jezyka(
     try:
         raw_txt, _stop = cl.wywolaj_llm(
             klient,
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5-6",
             system=system,
             messages=[{"role": "user", "content": jezyk_odpowiedzi}],
             temperature=0,

@@ -31,7 +31,7 @@ Gagnvirkir textaleikir sem gervigreind stýrir í hlutverki frásagnarvélar. Ó
 * **Valhamur:** hver umferð endar með 3-5 tölusettum valkostum A-E. Innsæisríkasti hamurinn fyrir blinda leikendur — NVDA les valkostina, þú ýtir á Tab og Enter.
 * **Hamur Minna Illskunnar:** eins og Val, en hver valkostur er óhagstæður siðferðilega, líkamlega eða stefnulega. Frá útgáfu 15.2 er til viðbótar „flaskan" — endurnýtanlegur NÚLL-tölusettur örvæntingarbjörgunarvalkostur, þar sem áhrifin eru gervi-tilviljunarkennd (60% skaðleg / 30% skynjunartruflandi / 10% sjaldan-hagstæð, dreifingin þvinguð fram af Python, LLM getur ekki fundið upp á hagstæðri niðurstöðu).
 * **Frjáls Hamur:** hvaða aðgerð sem er í lausum texta („ég reyni að opna dyrnar"), vélin stingur upp á 1-3 tillögum en þvingar ekki fram val.
-* **Eitt gervigreindarlíkan fyrir alla hami:** frá útgáfu 18.1 nota allir hamir Sagnanna sama, sameiginlega líkanið (sjálfgefið og mælt með Anthropic Claude Sonnet 5.5) — öflugra líkan heldur sig nákvæmlega við reglur heimsins (sérstaklega mikilvægt í ham Minna Illskunnar, þar sem hver valkostur verður að vera raunverulega óhagstæður).
+* **Eitt gervigreindarlíkan fyrir alla hami:** frá útgáfu 18.1 nota allir hamir Sagnanna sama, sameiginlega líkanið (sjálfgefið og mælt með Anthropic Claude Sonnet 5.6) — öflugra líkan heldur sig nákvæmlega við reglur heimsins (sérstaklega mikilvægt í ham Minna Illskunnar, þar sem hver valkostur verður að vera raunverulega óhagstæður).
 
 
 ### 3. Tungumálamaður (Ctrl+2, AI-þýðandi + TTS-hreimar)
@@ -68,7 +68,7 @@ Allt GUI viðmót, skjöl (`docs/manual.<iso>.html`) og flest kerfisskilaboð er
 
 Mælt er með Anthropic (Claude) sem gervigreindarveitu og er hún jafnframt sjálfgefin — öll kerfisfyrirmæli eru stillt fyrir hana, svo hún skilar mestum frásagnargæðum, trúlegustu fylgni við reglur heimsins og eðlilegasta prósanum. Sameiningin um Claude gerðist í áföngum (Leikstjórinn í v18.0, Sögur í v18.1, Margmálasnillingurinn og eftirvinnslan í v18.2) — hún byggðist á reynslu staðfestum yfirburðum í fylgni við reglur heimsins, eðlileika prósans og forðun klisja.
 
-* **Anthropic Claude Sonnet 5.5 (sjálfgefin gæðastoð):** Vél ALLRAR greindar forritsins. Hún sér um skapandi frásögn (leikstjórn handrita, ritun hefðbundins hljóðbókarprósa, Hugarflugið og ALLA ham Sagna — Val, Minna illt, Frjálsan ham — ásamt gerð samantekta og Cinematic millikafla), háþróaða þýðingu með varðveislu margkubbasamhengis (Margmálasnillingurinn), auk örverkefna: ítrekaða gerð bókmenntalegra titla á kafla og greiningu á tungumálakóða efnisins.
+* **Anthropic Claude Sonnet 5.6 (sjálfgefin gæðastoð):** Vél ALLRAR greindar forritsins. Hún sér um skapandi frásögn (leikstjórn handrita, ritun hefðbundins hljóðbókarprósa, Hugarflugið og ALLA ham Sagna — Val, Minna illt, Frjálsan ham — ásamt gerð samantekta og Cinematic millikafla), háþróaða þýðingu með varðveislu margkubbasamhengis (Margmálasnillingurinn), auk örverkefna: ítrekaða gerð bókmenntalegra titla á kafla og greiningu á tungumálakóða efnisins.
 
 * **OpenRouter (háþróaður valkostur, frá v19.11):** Sömu Claude-líkön — eða hvaða annað líkan sem er — í gegnum einn OpenRouter-reikning: `LLM_PROVIDER=openrouter` og `OPENROUTER_API_KEY` í skránni `golden_key.env`. Án `LLM_MODEL` umbreytir forritið sjálft nöfnum Claude-líkana í auðkenni OpenRouter, þannig að gæðin haldast þau sömu og með Anthropic-lykli. Fullar leiðbeiningar er að finna í aðalhandbókinni (SKREF 2B).
 

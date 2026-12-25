@@ -258,45 +258,28 @@ def test_brak_kredytow_to_limit_bez_drabiny(blad):
     assert len(wyslane) == 1
 
 
-def test_tekst_przez_openroutera_wysyla_reasoning_low():
-    # v19.20: bez pola Sonnet 5.5 myśli domyślnie i zjada `max_tokens`.
+def test_tekst_przez_openroutera_wysyla_reasoning_i_zapas():
+    # Bez pola o poziomie myślenia decyduje provider, bez zapasu zjada ono `max_tokens`.
     klient, wyslane = _klient([('{"opcje": []}', "stop")])
     _wywolaj(klient, schema_json=SCHEMAT, wymusz_json=True)
-    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "low"}}
-
-
-def test_myslenie_dev_przez_openroutera_wysyla_swoj_effort_i_doplate():
-    # v19.20: `_docs` ustawia `myslenie_dev="high"` - effort zamiast `low`.
-    klient, wyslane = _klient([("przeklad", "stop")])
-    klient.myslenie_dev = "high"
-    _wywolaj(klient)
-    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "high"}}
-    assert wyslane[0]["max_tokens"] == 100 + cl.ZAPAS_TOKENOW_MYSLENIA_DEV
+    assert wyslane[0]["extra_body"] == {"reasoning": {"effort": "medium"}}
+    assert wyslane[0]["max_tokens"] == 100 + cl.ZAPAS_TOKENOW_MYSLENIA
 
 
 def test_myslenie_openroutera_trafia_do_zapisu():
     # Sonda 2026-11-16: streszczenie myslenia w `message.reasoning`.
     klient, _w = _klient([("przeklad", "stop", None, "Wazę termin X.")])
-    klient.myslenie_dev = "high"
     klient.myslenie_zapis = []
     _wywolaj(klient)
     assert klient.myslenie_zapis == ["Wazę termin X."]
-
-
-def test_compat_nie_dostaje_doplaty_myslenia():
-    sdk = _Sdk([("ok", "stop")])
-    klient = cl.KlientLLM(cl.PROVIDER_OPENAI_COMPAT, sdk, model_override="x/y",
-                          myslenie_dev="high")
-    _wywolaj(klient)
-    w = sdk.chat.completions.wyslane[0]
-    assert "extra_body" not in w and w["max_tokens"] == 100
 
 
 def test_compat_nie_wysyla_reasoning():
     sdk = _Sdk([("ok", "stop")])
     klient = cl.KlientLLM(cl.PROVIDER_OPENAI_COMPAT, sdk, model_override="x/y")
     _wywolaj(klient)
-    assert "extra_body" not in sdk.chat.completions.wyslane[0]
+    w = sdk.chat.completions.wyslane[0]
+    assert "extra_body" not in w and w["max_tokens"] == 100
 
 
 def test_odrzucone_reasoning_ten_sam_szczebel_i_pamiec():

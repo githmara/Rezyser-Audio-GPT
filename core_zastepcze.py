@@ -28,7 +28,7 @@ import re
 import core_llm as cl
 
 ZASTEPCZY = chr(0x25A0)
-MODEL_ZASTEPCZE = "claude-sonnet-5-5"
+MODEL_ZASTEPCZE = "claude-sonnet-5-6"
 #: Słowo z większą liczbą ■ to raczej pasek ozdobny albo tabela niż słowo.
 MAX_ZASTEPCZYCH_W_SLOWIE = 3
 #: Kontekst wokół pierwszego wystąpienia słowa (znaki z każdej strony).
@@ -42,9 +42,11 @@ UDZIAL_DRUGIEJ_RUNDY = 0.25
 MAX_TOKENS = 8000
 TIMEOUT_S = 120.0
 #: Szacunek tokenów do dialogu zgody (prompt + słowo z kontekstem, odpowiedź).
-TOKENY_STALE = 400
-TOKENY_NA_SLOWO_WEJSCIE = 45
-TOKENY_NA_SLOWO_WYJSCIE = 20
+#: Zmierzone 2026-12-25 na Sonnecie 5.6 z myśleniem `medium` (20, 53, 125 i 195 słów):
+#: ok. 480 stałych, 92 wejścia i 24 wyjścia na słowo. Dawne 45/20 zaniżało o 14–20%.
+TOKENY_STALE = 500
+TOKENY_NA_SLOWO_WEJSCIE = 95
+TOKENY_NA_SLOWO_WYJSCIE = 27
 
 _LITERA = "[^" + chr(92) + "W" + chr(92) + "d_]"
 _RE_SLOWO = re.compile("(?:" + _LITERA + "|" + ZASTEPCZY + ")+")

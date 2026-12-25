@@ -1,19 +1,17 @@
-"""test_thinking_dialekty.py - "bez myslenia" w dialekcie modelu (migracja Sonnet 5.5, v19.9).
+"""test_thinking_dialekty.py - czytelne myslenie i dialekty zapasowe (v19.24).
 
-Sonnet 5.5 odrzuca `thinking={"type": "disabled"}` (400) i chce `between_tools`;
-kazdy inny model odrzuca `between_tools`; Opus 5.5 / Fable nie pozwalaja
-wylaczyc myslenia wcale. Kontrakty, wszystkie przez WYKONANIE na atrapie SDK
-(zero sieci):
+Od 19.24 kazde wywolanie Anthropic mysli: `adaptive` ze streszczeniem, jawny
+effort i zapas tokenow. Model, ktory adaptive odrzuci, schodzi na dialekt "bez
+myslenia" (`disabled` / `between_tools` / pominiety). Kontrakty, wszystkie przez
+WYKONANIE na atrapie SDK (zero sieci):
 
-  1. payload startowy trafia w dialekt modelu (oba klienty: `core_llm`
-     i `tlumacz_rdzen`), wiec domyslny model nie placi jalowym 400;
-  2. 400 na jednym dialekcie -> nastepny, NIGDY dwa razy ten sam (bez petli),
-     a po wyczerpaniu - oryginalny wyjatek;
+  1. payload startowy jest jeden dla obu klientow (`core_llm`, `tlumacz_rdzen`);
+  2. 400 na jednym wariancie -> nastepny, NIGDY dwa razy ten sam (bez petli),
+     a po wyczerpaniu - oryginalny wyjatek; sesja pamieta wynik;
   3. komunikat 400 o `disabled` wspomina `output_config` - NIE moze zdjac
      structured outputs (regresja kolejnosci w `_co_odrzucono`);
-  4. runtime nie mysli wcale: tryb quality usuniety w 19.18 (sekcja 3 pilnuje,
-     ze nie wraca), a 400 o `temperature` - ktorej nie wysylamy - leci wyzej
-     zamiast identycznego ponowienia i zapisu do autocache'u.
+  4. 400 o samym efforcie nie wylacza myslenia, a 400 o `temperature` - ktorej
+     nie wysylamy - leci wyzej zamiast identycznego ponowienia.
 """
 from __future__ import annotations
 
@@ -40,9 +38,19 @@ BLAD_DISABLED_ZYWY = (
     'before responding. The short updates it writes between tool calls come back '
     'as thinking blocks.'
 )
+BLAD_ADAPTIVE = "adaptive thinking is not supported on this model"
 BLAD_BETWEEN ='"thinking.type.between_tools" is not supported for this model.'
 SCHEMAT = {"type": "object", "properties": {"a": {"type": "string"}},
            "required": ["a"], "additionalProperties": False}
+
+
+START = {"type": "adaptive", "display": "summarized"}
+
+
+@pytest.fixture(autouse=True)
+def _czysta_sesja(monkeypatch):
+    monkeypatch.setattr(cl, "_DIALEKT_SESJI", {})
+    monkeypatch.setattr(cl, "_BEZ_EFFORTU", set())
 
 
 class _Blad400(Exception):
@@ -103,7 +111,7 @@ def _rdzen(model, odpowiedzi):
     return mapa, wyslane
 
 
-# --- 1. dialekt startowy ----------------------------------------------------
+# --- 1. payload startowy ----------------------------------------------------
 
 def test_dialekt_per_model():
     assert cl.thinking_bez_myslenia("claude-sonnet-5-5") == {"type": "between_tools"}
@@ -118,28 +126,17 @@ def test_dialekt_per_model():
     assert cl.thinking_bez_myslenia("claude-opus-5") == {"type": "disabled"}
 
 
-def test_core_llm_sonnet55_jedna_proba_between_tools():
-    tekst, wyslane = _anthropic("claude-sonnet-5-5", ["ok"])
-    assert tekst == "ok", "the thinking block leaked into the text"
-    assert len(wyslane) == 1
-    assert wyslane[0]["thinking"] == {"type": "between_tools"}
-    assert "extra_body" not in wyslane[0], "temperature sent to a model that rejects it"
-
-
-def test_core_llm_opus55_bez_parametru_thinking():
-    _t, wyslane = _anthropic("claude-opus-5-5", ["ok"])
-    assert len(wyslane) == 1 and "thinking" not in wyslane[0]
-
-
-def test_rdzen_sonnet55_jedna_proba_between_tools():
-    mapa, wyslane = _rdzen("claude-sonnet-5-5", ["ok"])
-    assert mapa == {1: "Talo"} and len(wyslane) == 1
-    assert wyslane[0]["thinking"] == {"type": "between_tools"}
-
-
-def test_rdzen_stary_model_dalej_disabled():
-    _m, wyslane = _rdzen("claude-sonnet-5", ["ok"])
-    assert wyslane[0]["thinking"] == {"type": "disabled"}
+@pytest.mark.parametrize("wywolaj", [_anthropic, _rdzen])
+@pytest.mark.parametrize("model", [
+    "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-opus-5-5", "claude-sonnet-5"])
+def test_kazdy_model_startuje_od_czytelnego_myslenia(wywolaj, model):
+    wynik, wyslane = wywolaj(model, ["ok"])
+    assert wynik in ("ok", {1: "Talo"}), "the thinking block leaked into the text"
+    w, = wyslane
+    assert w["thinking"] == START
+    assert w["output_config"]["effort"] == cl.EFFORT_MYSLENIA == "medium"
+    assert w["max_tokens"] == 1000 + cl.ZAPAS_TOKENOW_MYSLENIA
+    assert "extra_body" not in w, "temperature sent to a model that rejects it"
 
 
 # --- 2. drabina bez petli -----------------------------------------------------
@@ -153,22 +150,36 @@ def test_rozpoznanie_thinking_przed_output_config():
 
 def test_zywy_komunikat_przechodzi_na_between_tools():
     _t, wyslane = _anthropic(
-        "egzotyk-6", [_Blad400(BLAD_DISABLED_ZYWY), "ok"], schema_json=SCHEMAT)
-    assert wyslane[1]["thinking"] == {"type": "between_tools"}
-    assert "format" in wyslane[1]["output_config"]
+        "egzotyk-6", [_Blad400(BLAD_ADAPTIVE), _Blad400(BLAD_DISABLED_ZYWY), "ok"],
+        schema_json=SCHEMAT)
+    assert wyslane[2]["thinking"] == {"type": "between_tools"}
+    assert set(wyslane[2]["output_config"]) == {"format"}
+    assert wyslane[2]["max_tokens"] == 1000
 
 
 def test_core_llm_nieznany_model_przechodzi_dialekty_po_kolei():
     _t, wyslane = _anthropic(
-        "egzotyk-1", [_Blad400(BLAD_DISABLED), _Blad400(BLAD_BETWEEN), "ok"])
+        "egzotyk-1", [_Blad400(BLAD_ADAPTIVE), _Blad400(BLAD_DISABLED),
+                      _Blad400(BLAD_BETWEEN), "ok"])
     assert [w.get("thinking") for w in wyslane] == [
-        {"type": "disabled"}, {"type": "between_tools"}, None]
+        START, {"type": "disabled"}, {"type": "between_tools"}, None]
+    # Ostatni wariant = model mysli zawsze, wiec effort i zapas wracaja.
+    assert wyslane[-1]["output_config"] == {"effort": "medium"}
+    assert wyslane[-1]["max_tokens"] == 1000 + cl.ZAPAS_TOKENOW_MYSLENIA
+
+
+def test_starszy_model_placi_za_odrzucone_adaptive_raz():
+    for proba in ([_Blad400(BLAD_ADAPTIVE), "ok"], ["ok"]):
+        _t, wyslane = _anthropic("claude-haiku-4-5", proba)
+    w, = wyslane
+    assert w["thinking"] == {"type": "disabled"} and w["max_tokens"] == 1000
+    assert "output_config" not in w
 
 
 def test_core_llm_wyczerpane_dialekty_rzucaja_zamiast_petli():
-    # 3 dialekty + pominiety `thinking` bez `effort` = 4 proby; piata byla by petla.
+    # adaptive + 3 dialekty + pominiety `thinking` bez `effort` = 5 prob.
     with pytest.raises(_Blad400):
-        _anthropic("egzotyk-2", [_Blad400(BLAD_DISABLED)] * 4 + ["ok"])
+        _anthropic("egzotyk-2", [_Blad400(BLAD_DISABLED)] * 5 + ["ok"])
 
 
 def test_blad_disabled_nie_zdejmuje_structured_outputs():
@@ -181,98 +192,53 @@ def test_blad_disabled_nie_zdejmuje_structured_outputs():
 def test_rdzen_nieznany_model_przechodzi_dialekty():
     _m, wyslane = _rdzen("egzotyk-4", [_Blad400(BLAD_DISABLED), "ok"])
     assert [w.get("thinking") for w in wyslane] == [
-        {"type": "disabled"}, {"type": "between_tools"}]
+        START, {"type": "disabled"}]
 
 
 def test_rdzen_wyczerpane_dialekty_rzucaja():
     with pytest.raises(_Blad400):
-        _rdzen("egzotyk-5", [_Blad400(BLAD_DISABLED)] * 4 + ["ok"])
+        _rdzen("egzotyk-5", [_Blad400(BLAD_DISABLED)] * 5 + ["ok"])
 
 
-# --- 3. runtime nie mysli (tryb quality usuniety w 19.18) ----------------------
+# --- 3. jeden poziom myslenia, bez przelacznikow -------------------------------
 
-def test_runtime_nie_przyjmuje_juz_myslenia():
+def test_poziom_myslenia_nie_ma_przelacznika():
+    """Tryb quality (18.11) i `myslenie_dev` (19.20) nie wracaja bocznymi drzwiami."""
     import inspect
     import tlumacz_ai as ta
-    for fn in (cl.wywolaj_llm, cl._wywolaj_anthropic):
+    import tlumacz_rdzen as tr
+    for fn in (cl.wywolaj_llm, cl._wywolaj_anthropic, tr.wywolaj_llm):
         parametry = inspect.signature(fn).parameters
-        assert "thinking_budget" not in parametry and "myslenie" not in parametry
+        assert not {"thinking_budget", "myslenie", "effort"} & set(parametry), fn
     assert "tryb_quality" not in inspect.signature(ta.tlumacz_dlugi_tekst).parameters
-    for nazwa in ("EFFORT_QUALITY", "_zdejmij_effort"):
-        assert not hasattr(cl, nazwa), nazwa
-    for nazwa in ("THINKING_BUDGET_QUALITY", "_PROMPT_QUALITY", "zapisz_myslenie"):
-        assert not hasattr(ta, nazwa), nazwa
+    assert not hasattr(cl.KlientLLM(cl.PROVIDER_ANTHROPIC, None), "myslenie_dev")
 
 
-def test_runtime_wysyla_tylko_dialekt_bez_myslenia():
-    _t, wyslane = _anthropic("claude-sonnet-5-5", ["ok"], schema_json=SCHEMAT)
-    w = wyslane[0]
-    assert w["thinking"] == {"type": "between_tools"}
-    assert "effort" not in w.get("output_config", {})
-    assert w["max_tokens"] == 1000
-
-
-def _anthropic_myslacy(odpowiedzi, **extra):
-    wyslane = []
-    klient = cl.KlientLLM(provider=cl.PROVIDER_ANTHROPIC,
-                          sdk=_MockSDK(odpowiedzi, wyslane), myslenie_dev="high")
-    tekst, _stop = cl.wywolaj_llm(
-        klient, model="claude-sonnet-5-5", system="System.",
-        messages=[{"role": "user", "content": "Hi"}],
-        max_tokens=1000, temperature=0.3, timeout=30.0, **extra)
-    return tekst, wyslane
-
-
-def test_myslenie_dev_adaptive_z_effortem_i_doplata():
-    """v19.20: kanal dev-only (`_docs`) - adaptive + effort, schemat nietkniety."""
-    tekst, wyslane = _anthropic_myslacy(["ok"], schema_json=SCHEMAT)
-    w = wyslane[0]
-    assert tekst == "ok"
-    # `display: summarized` - domyslne `omitted` daje myslenie oplacone i puste.
-    assert w["thinking"] == {"type": "adaptive", "display": "summarized"}
-    assert w["output_config"]["effort"] == "high"
-    assert w["output_config"]["format"]["schema"] == SCHEMAT
-    assert w["max_tokens"] == 1000 + cl.ZAPAS_TOKENOW_MYSLENIA_DEV
-
-
-def test_myslenie_dev_odrzucone_wraca_do_dialektu_bez_myslenia():
-    _t, wyslane = _anthropic_myslacy([_Blad400("effort is not supported on this model"), "ok"])
-    assert len(wyslane) == 2
-    assert wyslane[1]["thinking"] == {"type": "between_tools"}
-    assert "output_config" not in wyslane[1]
+@pytest.mark.parametrize("wywolaj", [_anthropic, _rdzen])
+def test_odrzucony_effort_nie_wylacza_myslenia(wywolaj):
+    _t, wyslane = wywolaj("claude-sonnet-5-5",
+                          [_Blad400("effort is not supported on this model"), "ok"])
+    assert wyslane[1]["thinking"] == START
+    assert "effort" not in wyslane[1].get("output_config", {})
+    assert wyslane[1]["max_tokens"] == 1000 + cl.ZAPAS_TOKENOW_MYSLENIA
 
 
 def test_myslenie_czytelne_trafia_do_zapisu_tylko_gdy_wolajacy_zbiera():
-    wyslane = []
-    klient = cl.KlientLLM(provider=cl.PROVIDER_ANTHROPIC, myslenie_dev="high",
-                          sdk=_MockSDK([("ok", "  Wazę termin X.  "), ("ok", "")], wyslane))
-    klient.myslenie_zapis = []
-    for _ in range(2):              # druga odpowiedz: pusty blok (display omitted)
+    def _wolaj(klient):
         cl.wywolaj_llm(klient, model="claude-sonnet-5-5", system="S.",
                        messages=[{"role": "user", "content": "Hi"}],
                        max_tokens=100, temperature=0.3, timeout=30.0)
+
+    klient = cl.KlientLLM(provider=cl.PROVIDER_ANTHROPIC,
+                          sdk=_MockSDK([("ok", "  Wazę termin X.  "), ("ok", "")], []))
+    klient.myslenie_zapis = []
+    for _ in range(2):              # druga odpowiedz: pusty blok (display omitted)
+        _wolaj(klient)
     assert klient.myslenie_zapis == ["Wazę termin X."]
     bez_zapisu = cl.KlientLLM(provider=cl.PROVIDER_ANTHROPIC,
                               sdk=_MockSDK([("ok", "myslenie")], []))
-    cl.wywolaj_llm(bez_zapisu, model="claude-sonnet-5-5", system="S.",
-                   messages=[{"role": "user", "content": "Hi"}],
-                   max_tokens=100, temperature=0.3, timeout=30.0)
+    _wolaj(bez_zapisu)
     assert bez_zapisu.myslenie_zapis is None
-
-
-def test_runtime_nie_ustawia_myslenia_dev():
-    """Myslenie zostaje w dev-tools: zaden modul runtime nie ustawia pola."""
-    import re
-    from pathlib import Path
-    korzen = Path(__file__).parent
-    # `tlumacz_rdzen` (od audytu 19.20): mapuje `myslenie=True` brata od akcentow
-    # na effort OpenRoutera; importuja go wylacznie bracia `buduj_wielojezyczne_*`.
-    wolno = {"core_llm.py", "buduj_wielojezyczne_docs.py", "tlumacz_rdzen.py"}
-    ustawia = re.compile(r"myslenie_dev\s*=(?!=)")
-    winni = [p.name for p in korzen.glob("*.py")
-             if p.name not in wolno and not p.name.startswith("test_")
-             and ustawia.search(p.read_text(encoding="utf-8"))]
-    assert not winni, winni
 
 
 def test_400_o_temperature_leci_wyzej_bez_ponowienia(tmp_path, monkeypatch):

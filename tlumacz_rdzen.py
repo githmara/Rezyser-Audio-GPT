@@ -40,6 +40,7 @@ import dataclasses
 import json
 import os
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -50,6 +51,7 @@ from ruamel.yaml.scalarstring import LiteralScalarString
 import core_llm as cl
 import dev_konsola
 import dev_yaml
+import dziennik_myslenia
 import przeglad_tlumaczen
 import tlumacz_bramki
 
@@ -200,10 +202,6 @@ TEMPERATURA_TLUMACZENIA = 0.0
 # domyślnym timeoucie SDK; `core_llm.wywolaj_llm` wymaga jawnej wartości, a duży
 # chunk tłumaczenia potrafi generować kilka minut.
 TIMEOUT_OPENROUTER = 600.0
-
-# Effort dla `myslenie=True`, natywnie i przez OpenRoutera. Jawny, bo domyślny
-# zależy od modelu: `high` na Sonnecie 5.5, `medium` na modelach 5.6.
-MYSLENIE_RDZENIA = "high"
 
 
 # ---------------------------------------------------------------------------
@@ -449,6 +447,7 @@ def zainicjuj_klienta_anthropic(root: Path) -> "cl.KlientLLM":
             f"   Check `{NAZWA_PLIKU_KLUCZA}` in the project directory (the same\n"
             "   file the GUI uses — System Check in Director mode)."
         )
+    klient.myslenie_zapis = dziennik_myslenia.dziennik_brata(root, Path(sys.argv[0]).stem)
     return klient
 
 
@@ -464,7 +463,6 @@ def wywolaj_llm(
     wskazowka_limitu: str = "",
     kontekst_paczki: dict[str, str] | None = None,
     pola_payloadu: dict[str, Any] | None = None,
-    myslenie: bool = False,
     uciecie_mozna_pominac: bool = False,
     _powtorka_usterek: bool = False,
 ) -> dict[int, str]:
@@ -492,23 +490,6 @@ def wywolaj_llm(
             czyli wyjścia faktycznych algorytmów silnika). Rdzeń nic o ich
             znaczeniu nie wie i wie wiedzieć nie musi: nazwy i opis kontraktu
             należą do prompta systemowego narzędzia.
-        myslenie: ``True`` włącza myślenie adaptacyjne (`thinking: adaptive`)
-            i ZDEJMUJE `temperature`. Domyślnie ``False`` — czyli zachowanie
-            czterech starszych braci (tłumaczenie to odwzorowanie, nie
-            wyprowadzanie, więc determinizm jest tam wart więcej niż namysł).
-            Włącza to brat od AKCENTÓW: para akcentowa nie jest przekładem, a
-            wyprowadzeniem reguły fonetycznej dla pary (pismo źródła →
-            fonologia celu). UWAGA: od Claude Sonnet 5 niedomyślna
-            `temperature` i tak kończy się 400 (degradacja niżej), a myślenie
-            adaptacyjne jest domyślne — jawny `thinking` trzymamy, żeby
-            intencja była widoczna w kodzie, nie w domyśle modelu.
-            **DRUGA UWAGA, mina limitu (v18.30.0): myślenie WSPÓŁDZIELI budżet
-            `max_tokens` z odpowiedzią.** Rdzeń wysyła `max_tokens`
-            nietknięte (runtime `core_llm` od 19.18 w ogóle nie myśli — tryb
-            quality tłumacza AI usunięty, myślenie zostało tylko tutaj). Ciasny limit (mikrocall-bramka, jak
-            `MAX_TOKENS_NAZWA_PL` u brata od akcentów) jest więc poprawny
-            WYŁĄCZNIE przy `myslenie=False`; z myśleniem uderzyłby w limit na
-            samym rozumowaniu, jeszcze przed pierwszym znakiem odpowiedzi.
 
         uciecie_mozna_pominac: ``True`` zmienia wyłącznie ZDANIE KOŃCOWE
             komunikatu o ucięciu — z „Aborted the ENTIRE run." na notę
@@ -520,6 +501,13 @@ def wywolaj_llm(
             logach przerwanie przebiegu, którego wołający właśnie NIE robił
             (v18.30.0). Sam TYP wyjątku zostaje `SystemExit`, żeby wołający
             bez `except` nadal padł — domyślna ostrożność się nie zmienia.
+
+    **Każde wywołanie myśli** (v19.24): `core_llm.EFFORT_MYSLENIA`, czytelne
+    streszczenie do `klient.myslenie_zapis`. Myślenie WSPÓŁDZIELI budżet wyjścia
+    z odpowiedzią, więc `core_llm` dolicza do `max_tokens` własny zapas — podawaj
+    limit na samą odpowiedź. Skutek uboczny: ciasny limit nie jest już bramką
+    długości (odpowiedź może wejść w niewykorzystany zapas), długość sprawdza
+    wołający.
 
     Kontrakt błędów jest częścią API rdzenia i wszyscy bracia go dziedziczą:
     ``RuntimeError`` = wpadka TEGO chunku (wołający może ją złapać i lecieć
@@ -566,34 +554,16 @@ def wywolaj_llm(
             "format": {"type": "json_schema", "schema": SCHEMA_TLUMACZENIA},
         },
     )
-    if myslenie:
-        # Myślenie adaptacyjne i sterowanie samplingiem wykluczają się — obok
-        # `thinking` NIE wysyłamy `temperature` (na Sonnet 5 niedomyślna wartość
-        # to 400, a przy myśleniu nie ma czego determinizować).
-        # `display: summarized` (audyt 19.20): bez niego Sonnet 5.5 oddaje
-        # myślenie pominięte — płacimy za nie, a nie ma czego przeczytać ani
-        # zapisać. Streszczenie trafia do `klient.myslenie_zapis`, gdy wołający
-        # je zbiera (brat od akcentów, `skrypty/myslenie_akcent_*.md`).
-        # Effort JAWNIE: domyślny zależy od modelu (Sonnet 5.5 `high`, modele 5.6
-        # `medium`), a przegląd myślenia ma być tak samo głęboki na każdym.
-        kwargs["thinking"] = dict(cl.MYSLENIE_CZYTELNE)
-        kwargs["output_config"]["effort"] = MYSLENIE_RDZENIA
-    else:
-        # „Bez myślenia" w dialekcie modelu: `between_tools` na Sonnet 5.5
-        # (`disabled` = 400), `disabled` na starszych, a na modelach, które myślą
-        # zawsze (5.6) — effort `low` i zapas tokenów. Wiedza w `core_llm`.
-        cl.ustaw_dialekt(kwargs, model, cl.thinking_bez_myslenia(model), max_tokens)
-        # `temperature` NIE jedzie do Anthropic (od 19.18: `anthropic` 2.x =
-        # API 2026-10-21, które odrzuca parametry próbkowania na każdym
-        # modelu, nawet domyślne i nawet przez `extra_body`; uzasadnienie
-        # i decyzja: `core_llm._wywolaj_anthropic`).
-    # Reaktywna siatka bezpieczeństwa dla modelu spoza baseline'u (reżyser
-    # może podać własny `--model`): odrzucony dialekt „bez myślenia" →
-    # następny wariant, nigdy dwa razy ten sam. Gałąź `temperature` zniknęła
-    # w 19.18 razem z wysyłaniem tego parametru (audyt: była martwa). Myślenie
-    # adaptacyjne (`myslenie=True`) nie degraduje się do „bez" — to świadomy
-    # wybór wołającego, więc 400 na nim leci wyżej.
-    wyprobowane_thinking = [kwargs.get("thinking")]
+    # Czytelne myślenie z effortem i zapasem tokenów — ten sam payload i ta sama
+    # drabina co w runtime (`core_llm`). `temperature` NIE jedzie do Anthropic
+    # (od 19.18: API 2026-10-21 odrzuca parametry próbkowania na każdym modelu;
+    # uzasadnienie i decyzja: `core_llm._wywolaj_anthropic`). Model spoza list
+    # (własny `--model`), który adaptive odrzuci, schodzi po dialektach „bez
+    # myślenia", nigdy dwa razy na ten sam.
+    wyprobowane_thinking = cl.ustaw_payload_startowy(kwargs, model, max_tokens)
+    dziennik = getattr(klient, "myslenie_zapis", None)
+    if isinstance(dziennik, dziennik_myslenia.DziennikMyslenia):
+        dziennik.opis = f"{kod}: {pozycje[0][2][:60]!r}" if pozycje else kod
     resp = None
     schemat_ponowiony = False
     while klient.provider == cl.PROVIDER_ANTHROPIC:
@@ -604,20 +574,11 @@ def wywolaj_llm(
                     and not schemat_ponowiony):
                 schemat_ponowiony = True
                 continue
-            if not myslenie:
-                cl.zapamietaj_dialekt(model, wyprobowane_thinking)
+            cl.zapamietaj_dialekt(model, wyprobowane_thinking)
             break
         except Exception as exc:  # noqa: BLE001 — degradujemy TYLKO rozpoznane 400
-            if not myslenie and cl.czy_odrzucono_thinking(exc):
-                if cl.kolejny_payload_bez_myslenia(
-                        kwargs, model, wyprobowane_thinking, max_tokens):
-                    continue
-            # Model spoza baseline'u (`--model`) może nie znać `display` —
-            # jedno ponowienie z gołym adaptive: myślenie zostaje, tylko bez
-            # streszczenia do zapisu. Samo myślenie nadal się nie degraduje.
-            if (myslenie and "display" in (kwargs.get("thinking") or {})
-                    and cl.czy_odrzucono_thinking(exc)):
-                kwargs["thinking"] = {"type": "adaptive"}
+            if cl.czy_odrzucono_thinking(exc) and cl.kolejny_payload_bez_myslenia(
+                    kwargs, model, wyprobowane_thinking, max_tokens, exc):
                 continue
             # v19.11: 401 / 429 / brak kredytów → zapas na OpenRoutera (polityka
             # zgody wyżej). Po przełączeniu pętla się kończy, a ten sam chunk
@@ -641,23 +602,13 @@ def wywolaj_llm(
         # schemat jako strict `json_schema`; `core_llm` schodzi do `json_object`,
         # gdy model go nie przyjmie, więc tolerancyjna naprawa składni zostaje
         # pasem bezpieczeństwa; `temperature` decyduje baseline po nazwie
-        # natywnej modelu. `myslenie=True` mapujemy na `myslenie_dev` (audyt
-        # 19.20 — do tej pory przepadało i para szła na `low`), ten sam effort
-        # co natywnie. Model spoza
-        # Anthropic dostaje od `core_llm` `low` z ostrzeżeniem (nieczytelne).
-        poprzedni_effort = getattr(klient, "myslenie_dev", "")
-        if myslenie:
-            klient.myslenie_dev = MYSLENIE_RDZENIA
-        try:
-            surowa, stop = cl.wywolaj_llm(
-                klient, model=model, system=system, messages=kwargs["messages"],
-                max_tokens=max_tokens, temperature=TEMPERATURA_TLUMACZENIA,
-                timeout=TIMEOUT_OPENROUTER, wymusz_json=True,
-                schema_json=cl.schemat_do_api(SCHEMA_TLUMACZENIA),
-            )
-        finally:
-            if myslenie:
-                klient.myslenie_dev = poprzedni_effort
+        # natywnej modelu. Effort i zapas tokenów dokłada `core_llm`.
+        surowa, stop = cl.wywolaj_llm(
+            klient, model=model, system=system, messages=kwargs["messages"],
+            max_tokens=max_tokens, temperature=TEMPERATURA_TLUMACZENIA,
+            timeout=TIMEOUT_OPENROUTER, wymusz_json=True,
+            schema_json=cl.schemat_do_api(SCHEMA_TLUMACZENIA),
+        )
         surowa = cl.napraw_luzny_json(surowa)
 
     if stop == "max_tokens":
@@ -743,7 +694,7 @@ def wywolaj_llm(
             pozycje=[p for p in pozycje if p[0] in zepsute],
             max_tokens=max_tokens, wskazowka_limitu=wskazowka_limitu,
             kontekst_paczki=kontekst_paczki, pola_payloadu=pola_payloadu,
-            myslenie=myslenie, uciecie_mozna_pominac=uciecie_mozna_pominac,
+            uciecie_mozna_pominac=uciecie_mozna_pominac,
             _powtorka_usterek=True,
         )
         mapa.update({i: v for i, v in poprawki.items() if i in zepsute})

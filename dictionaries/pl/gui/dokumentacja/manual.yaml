@@ -528,6 +528,8 @@ tresc:
 
     Pole wyboru trybu jakość, które Tłumacz AI zyskał w tej samej wersji, usunięto w wersji 19.18. Pomiary pokazały, że głębszy namysł modelu nie poprawia gramatyki tłumaczenia, a z dwoma z trzech obsługiwanych dostawców (endpoint zgodny z OpenAI i OpenRouter) opcja w ogóle nie działała. Decyzje o tekście zostają po Twojej stronie: jeśli chcesz dodatkowej kontroli, poproś model w osobnej sesji o korektę albo recenzję gotowego tłumaczenia.
 
+    Od wersji 19.24 model namyśla się przy każdym zadaniu w całym programie, zawsze na tym samym, średnim poziomie. Nowe modele Claude myślą zawsze, więc nie ma tu czego włączać ani wyłączać. Streszczenie tego namysłu program dopisuje do pliku myslenie_ai.txt w swoim folderze: przeczytasz tam, co model rozważał, zanim odpowiedział. W Opowieściach zapis może zdradzić dalszy ciąg fabuły. Plik cytuje treść Twoich projektów, więc nie dołączaj go do zgłoszeń błędów; możesz go usunąć w każdej chwili. Zapis powstaje wtedy, gdy model Claude działa przez Anthropic albo OpenRouter.
+
     Drobiazg pokrewny: znaki z makronem używane w romanizacji japońskiej (np. Tōkyō, rāmen, jūdō) są od tej wersji normalizowane tak jak pozostałe obce znaki diakrytyczne — w większości języków do gołej litery (Tokyo), a w pakiecie fińskim przez podwojenie samogłoski (Tookyoo), zgodnie z fińską konwencją zapisu długich głosek. Dzięki temu nie wypadają już z alfabetu Szyfru Cezara jako znaki jawne w szyfrogramie.
   krok_5_detekcja_jezyka: |
     ## Detekcja języka

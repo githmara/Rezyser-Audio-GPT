@@ -319,7 +319,7 @@ def test_blad_schematu_zdejmuje_tylko_schemat():
     ])
     wynik = ra.generuj_burze(klient, PRZEPIS_BURZA, SNAP, "Advance the plot.")
     assert len(wynik.opcje) == 3
-    assert "output_config" not in wyslane[1]
+    assert set(wyslane[1]["output_config"]) == {"effort"}
 
 
 def test_nierozpoznany_400_konczy_sie_najprostszym_payloadem():

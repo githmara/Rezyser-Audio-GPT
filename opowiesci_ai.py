@@ -38,6 +38,7 @@ from dotenv import load_dotenv
 
 import core_llm as cl
 import core_tokeny as ct
+import dziennik_myslenia
 import sciezki
 from bledy_ai import BladDlugosciOdpowiedzi, BladOdrzuceniaAI, BladStrukturyJSON
 
@@ -85,7 +86,7 @@ ENV_FILENAME       = "golden_key.env"
 # (tury 3/4/5, /visualize, streszczenie, cinematic) idą na jeden model Claude —
 # koniec model-per-tryb (dawne MODEL_QUALITY/gpt-4o usunięte). Dispatch routuje
 # na klienta Anthropic niezależnie od języka UI.
-MODEL_NARRACJA     = "claude-sonnet-5-5"
+MODEL_NARRACJA     = "claude-sonnet-5-6"
 # gpt-4o-mini ZOSTAJE wyłącznie do liczenia tokenów (tiktoken o200k_base) na
 # pasku pamięci — NIE jest już modelem LLM. `OKNO_KONTEKSTU_MAX=128k` (core_tokeny)
 # pozostaje LOGICZNYM budżetem kosztu/spójności (+ auto-streszczenie po 70%), nie
@@ -359,7 +360,8 @@ def inicjalizuj_klienta(app_dir: str | None = None) -> Any | None:
     if not os.path.exists(env_path):
         return None
     load_dotenv(env_path)
-    return cl.zbuduj_klienta(cl.wczytaj_konfiguracje())
+    return dziennik_myslenia.podlacz(
+        cl.zbuduj_klienta(cl.wczytaj_konfiguracje()), "opowiesci")
 
 
 # =============================================================================
@@ -380,14 +382,13 @@ def _wywolaj_claude(
     schema_json: dict | None = None,
     slad:        list[dict] | None = None,
 ) -> tuple[str, str | None]:
-    """Wywołuje warstwę LLM (proza/JSON, BEZ reasoningu) → (tekst, stop_reason).
+    """Wywołuje warstwę LLM (proza/JSON) → (tekst, stop_reason).
 
     Klon ``rezyser_ai._wywolaj_claude`` dostrojony do Opowieści: model/temperatura/
     max_tokens podajemy jawnie, bo Opowieści nie mają dataclassy ``PrzepisRezysera``
-    — parametry żyją w dictach YAML. Bez myślenia (dialekt modelu, patrz
-    ``core_llm.thinking_bez_myslenia``; narracja/JSON, reasoning
-    tylko dodawałby latencję i koszt). ``temperature`` honoruje Sonnet 4.6 (jedyny
-    parametr próbkowania — bez ``top_p``). Timeout per-wywołanie przez
+    — parametry żyją w dictach YAML. Myślenie, effort i zapas tokenów ustala
+    ``core_llm``. ``temperature`` czytają już tylko endpointy spoza Anthropic.
+    Timeout per-wywołanie przez
     ``with_options`` (Messages API nie przyjmuje ``timeout=`` na ``create``).
 
     ``segmenty`` (role pre-v18 dla ``openai_compat``) przekazujemy bez zmian — na
@@ -1098,10 +1099,11 @@ def streszczaj_kontekst(
         "The list of turns to summarize is below.",
     )
     user_msg = instrukcja + "\n\n" + json.dumps(payload, ensure_ascii=False, indent=2)
+    limit = przepis.get("max_tokens", 2000)
     tekst, stop_reason = _wywolaj_claude(
         klient, efektywny_model, przepis["prompt_systemowy"],
         [{"role": "user", "content": user_msg}],
-        max_tokens=przepis.get("max_tokens", 800),
+        max_tokens=limit,
         temperature=przepis.get("temperatura", 0.3),
         timeout=przepis.get("timeout_s", 60.0),
     )
@@ -1110,6 +1112,13 @@ def streszczaj_kontekst(
     # odmowa oznaczałaby bezpowrotną utratę kontekstu gry. Podnosimy błąd:
     # worker GUI ma `except Exception`, po którym gra zostaje nietknięta,
     # a alarm pamięci wraca przy kolejnej turze.
+    # Urwane streszczenie niszczy tak samo, tylko ciszej: do 19.23 zastępowało
+    # historię gry bez komunikatu (limit 800, Sonnet 5.5: 4 próby na 4).
+    if stop_reason == "max_tokens" and tekst.strip():
+        raise BladDlugosciOdpowiedzi(
+            f"The model hit its max_tokens={limit} limit — the history summary is "
+            "cut off. Refusing to replace the game history with a fragment."
+        )
     # Pusta treść = błąd niezależnie od `stop_reason`: do 19.23 `max_tokens` był
     # tu wyjątkiem, a właśnie tak kończy model, który cały limit zużył na myślenie.
     if stop_reason == cl.STOP_ODRZUCENIE or not tekst.strip():
