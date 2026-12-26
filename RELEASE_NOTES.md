@@ -4,6 +4,77 @@ Release entries in reverse-chronological order. The section of a version is copi
 
 ---
 
+## 19.24.0 — minor release
+
+### What's new
+
+**The whole engine now thinks before it answers, on Claude Sonnet 5.6.** The
+default model is Claude Sonnet 5.6 in all nine language packs, and every AI
+task in the application runs at the same medium thinking effort. The thinking
+has its own room and time on top of the limit for the answer, so it does not
+shorten the result. If you use OpenRouter, Claude models run at medium and
+other models at low effort. A recipe in which you entered your own model keeps
+that model.
+
+**You can read what the model considered.** The application appends a summary
+of the thinking to `myslenie_ai.txt` in its own folder. In Tales it may reveal
+what happens next. The file quotes the content of your projects, so do not
+attach it to bug reports; you can delete it at any time. The record is created
+when a Claude model runs through Anthropic or OpenRouter.
+
+**Director: a summary no longer skips part of the story.** Repeated headers
+such as "Scene 5" could make the application believe that a much later part of
+the story had already been summarized. In a replayed four-act story, 94% of the
+new text never reached the summary. A manual correction in the Long-Term
+Memory field, even of a typo, could skip text in a similar way. The application
+now remembers the whole sequence of headers, and when it is not sure how far
+the summary reaches, it takes more text, not less. In a test with 40 facts from
+one long story, a summary updated after new acts kept 38 facts in full and lost
+none; before, it kept 25 and lost 11. Existing projects work without any
+changes.
+
+**Director: an interrupted summary does not replace a good one.** The limit for
+the summary is now 6000 tokens. If the text still breaks off at the limit, the
+previous summary stays.
+
+**Director: long World Books.** The World Book is sent in full with every turn,
+and no summary shortens it. When it takes up more than 25% of the model's
+window, the memory status advises you to shorten it. From 70% on, sending is
+blocked until you do, and the instruction you typed stays in the field. A long
+Book no longer cuts a short story, and the application does not start a paid
+automatic summary that would not free up any space.
+
+**Director: memory is freed immediately after a summary.** You no longer have
+to reload the project. The end of the story stays word for word, approximately
+30% of the window. As long as everything fits, the model still gets the whole
+story.
+
+**Your files are safer.** "Insert Prologue" used to erase the project file
+without asking if you had typed the name of an existing project but had not
+loaded it. It now refuses and leaves the file unchanged. Loading a project and
+the hard reset wait until a running AI request ends, because an answer for the
+previous project could be added to the new one.
+
+**Tales remember older turns.** Earlier events are now condensed every few
+turns, roughly every five, and the summary stays in memory until the end of the
+game. Before, turns that left the recent history could be lost, because the
+summary waited until 70% of the window was full. Each summary is one small
+additional paid call. If it fails, the turns are kept, you can keep playing, and
+the application tries again a few turns later. The memory alarm now names the
+real cause, very long world rules, and tells you how to shorten them.
+
+**Environment.** For users: wxPython 4.4.0 (wxWidgets 3.4.0) and pypdfium2
+5.16.0. 675 controls in three interface languages kept the same names and roles
+for screen readers, and the text of 46 test PDF files is identical. For
+developers: markdown 3.11.5 and python-dotenv 1.2.5.
+
+### Planned or deferred
+
+- Reading long books in the Director and Cipher modes of Polyglot still runs in
+  the window's own thread, so the window does not respond until it finishes.
+
+---
+
 ## 19.23.1 — patch release
 
 ### What's new
