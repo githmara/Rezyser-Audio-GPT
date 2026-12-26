@@ -1510,13 +1510,12 @@ opowiesci:
   pamiec_etap_ostrzezenie: "⚠️ advertencia"
   pamiec_etap_alarm: "🚨 ALARMA"
   status_streszczanie: "Auto-resumen del contexto en progreso…"
-  streszczenie_skonczone_tytul: "Memoria del modelo recuperada"
-  streszczenie_skonczone_tresc: "Auto-resumen de los últimos {liczba_tur} turnos completado. Buffer liberado: puedes continuar jugando."
+  err_streszczenie: "No se pudo resumir la memoria de la partida. Tu último turno está guardado y no se ha perdido nada: puedes seguir jugando. La aplicación volverá a intentarlo dentro de unos turnos. Si este mensaje aparece una y otra vez, con el tiempo el modelo podría olvidar los acontecimientos más antiguos; la historia completa permanece en el archivo de narración."
   cinematic_warning_dlg_tytul: "📖 Interludio dramático — turno 150"
   cinematic_warning_dlg_lbl: "El motor narrativo interrumpe la narración con una advertencia especial para ti:"
   cinematic_warning_dlg_name: "Campo con el contenido de Cinematic Meta Warning"
   alarm_blokada_tytul: "Memoria del modelo sobrecargada"
-  alarm_blokada_tresc: "El buffer de contexto está lleno en {procent}%. El auto-resumen no liberó espacio. Intenta terminar el juego y cargarlo nuevamente: el motor solo cargará el estado desde el archivo game.json, sin el historial de los últimos turnos."
+  alarm_blokada_tresc: "El contexto del modelo está lleno al {procent}%. Casi todo el espacio lo ocupan las reglas del mundo de esta partida. Acórtalas con el botón de edición de las reglas del mundo y envía el turno de nuevo."
 
   # ---- Faza 5: Quick Start preset picker ----------------------------------
   lbl_quick_start: "Inicio rápido:"

@@ -41,7 +41,7 @@ MODEL_DOMYSLNY_REZYSER   = "gpt-4o"
 OKNO_KONTEKSTU_MAX = 128_000
 
 # Procenty zapełnienia okna — wspólne dla obu trybów.
-# 70% → ostrzeżenie + (w opowieściach) auto-streszczenie przed kolejną turą.
+# 70% → ostrzeżenie (Opowieści streszczają od 19.24 co kilka tur, nie od progu).
 # 90% → alarm, nie wysyłaj kolejnego promptu bez interwencji.
 PROG_OSTRZEZENIE = 0.70
 PROG_ALARM       = 0.90

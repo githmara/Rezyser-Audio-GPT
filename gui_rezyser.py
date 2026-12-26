@@ -3748,7 +3748,7 @@ class RezyserPanel(wx.Panel):
         """Po udanej turze: przy poziomie ALARM sam zapisuje Pamięć Długotrwałą.
 
         Parytet z Opowieściami, gdzie auto-streszczenie działa od Fazy 4 — z tą
-        różnicą, że tam progiem jest 70%, a tu 90%. Powód: w Reżyserze etykieta
+        różnicą, że tam wyzwala je liczba tur, a tu 90% okna. Powód: w Reżyserze etykieta
         ostrzeżenia (70%) już dziś zapowiada, że streszczenie „niedługo będzie
         konieczne", więc automat przy 90% domyka obietnicę UI zamiast ją
         wyprzedzać, a pojedynczy call Reżysera jest droższy niż tura Opowieści.

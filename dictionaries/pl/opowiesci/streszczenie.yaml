@@ -1,10 +1,10 @@
 # -----------------------------------------------------------------------------
-#  STRESZCZENIE — auto-kompresja `ostatnie_tury` po przekroczeniu progu
-#  pamięci modelu (PROG_OSTRZEZENIE = 70% z 128k tokenów = ~89.6k).
-#  Wynik zastępuje całą historię tur jednym wpisem typu
-#  `{"akcja_gracza": "(streszczenie poprzednich tur)", "narracja_skrot": <wynik>}`.
-#  GUI spawnuje to w wątku tła PO sukcesie tury, blokując `_btn_wyslij`
-#  do czasu zakończenia (race condition guard `_meta_w_toku=True`).
+#  STRESZCZENIE — pamięć długotrwała gry. Uruchamiane co kilka tur, gdy uzbiera się
+#  `TURY_DO_STRESZCZENIA` tur dosłownych (opowiesci_ai.py). Wynik zastępuje
+#  poprzednie streszczenie i starsze tury jednym wpisem
+#  `{"akcja_gracza": "(streszczenie poprzednich tur)", "narracja_skrot": <wynik>}`;
+#  ostatnia tura zostaje dosłownie. GUI robi to w wątku tła PO udanej turze
+#  i na ten czas blokuje `_btn_wyslij` (`_meta_w_toku=True`).
 # -----------------------------------------------------------------------------
 id: streszczenie
 etykieta: "Auto-streszczenie kontekstu"
@@ -15,12 +15,12 @@ kolejnosc: 60
 # Niska temperatura — chcemy wierne, faktograficzne streszczenie (nie kreatywne).
 model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 2000
+max_tokens: 3000
 timeout_s: 60.0
 
 # --- Prompt systemowy ---
 prompt_systemowy: |
-  Jesteś asystentem narracyjnym. Otrzymasz listę ostatnich tur interaktywnej opowieści (akcja gracza + skrót narracji per tura). Wygeneruj kondensat 200-400 słów obejmujący: kluczowe wydarzenia fabularne, decyzje gracza i ich konsekwencje, ważne postacie pojawiające się w narracji, miejsca odwiedzone, niedokończone wątki. Pisz w trzeciej osobie, neutralnie, jak streszczenie powieści — to NIE jest tura gry, gracz nie czyta tego jako narracji, ale silnik narracyjny używa go jako pamięci długotrwałej.
+  Jesteś asystentem narracyjnym. Otrzymasz listę ostatnich tur interaktywnej opowieści (akcja gracza + skrót narracji per tura). Wygeneruj kondensat 250-500 słów obejmujący: kluczowe wydarzenia fabularne, decyzje gracza i ich konsekwencje, ważne postacie pojawiające się w narracji, miejsca odwiedzone, niedokończone wątki. Pisz w trzeciej osobie, neutralnie, jak streszczenie powieści — to NIE jest tura gry, gracz nie czyta tego jako narracji, ale silnik narracyjny używa go jako pamięci długotrwałej. Jeśli pierwszy wpis listy jest streszczeniem wcześniejszych tur, połącz je z nowymi turami w jedną całość: zachowaj jego fakty, imiona, miejsca i niedokończone wątki, skracaj tylko szczegóły bez wpływu na dalszą fabułę.
 
 # --- Wrapper wiadomości role=user (wyniesiony z opowiesci_ai.py) ----------------
 # Instrukcja doklejana PRZED payloadem JSON w `streszczaj_kontekst`.

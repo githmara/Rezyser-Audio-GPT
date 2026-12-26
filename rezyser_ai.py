@@ -383,6 +383,12 @@ MAX_TOKENS_DOMKNIECIE = 300
 # przepisywać mikro-callem wielką partię tekstu (ryzyko parafrazy/utraty treści).
 MAX_ZNAKOW_URWANEGO_ZDANIA = 2000
 
+# O tyle znaków domknięte zdanie może być dłuższe od urwanego ogona. Do 19.23
+# pilnował tego sam limit 300 tokenów (~1200 znaków); od 19.24 dochodzi do niego
+# zapas na myślenie, więc bez tej granicy zamiast końcówki zdania mógłby wejść
+# do pliku cały dopisany akapit.
+MAX_ZNAKOW_DOPISANYCH = 1200
+
 
 def _wywolaj_claude(
     klient:   Any,
@@ -1114,6 +1120,7 @@ def _domknij_urwane_zdanie(
         or stop_reason == "max_tokens"
         or stop_reason == cl.STOP_ODRZUCENIE   # v18.23: odmowa klasyfikatora
         or pr.wykryto_odrzucenie(domkniete)
+        or len(domkniete) > len(ogon) + MAX_ZNAKOW_DOPISANYCH
     ):
         return tekst, False
 

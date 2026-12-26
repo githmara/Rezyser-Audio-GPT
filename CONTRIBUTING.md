@@ -200,7 +200,7 @@ tree — import errors and warnings raised on import, no build needed.
 
 ## Tests and gates: run the ones your change can actually break
 
-There are 75 regression test files (1537 tests, **about a minute for all of them**) and
+There are 76 regression test files (1561 tests, **about a minute for all of them**) and
 nine gates. The two counts are checked against the repository by `przelicznik_testow.py`
 (`--zapisz` rewrites them); the duration is a rounded figure the tool does not measure.
 Running every one of them after every small edit is not thoroughness — a green
@@ -234,7 +234,9 @@ Two facts decide what that means, and both are easy to get backwards:
 | `core_pdf.py`, `core_skany.py` | `pytest test_core_pdf.py test_core_skany.py test_poliglota_skany.py` |
 | `czyszczenie_tekstu.py` (shared byte-for-byte with accessible_text_analyst — edit only in pairs) | `python czyszczenie_tekstu_wektory.py` (stdlib runner over `czyszczenie_tekstu_wektory.json`, identical in both repos) + `pytest test_przeniesienia_docx.py test_core_pdf.py` |
 | `gui_wczytanie_pdf.py`, or PDF loading in `gui_poliglota.py` / `gui_konwerter.py` (worker thread, progress, guards) | `pytest test_wczytanie_pdf_watek.py test_poliglota_skany.py` |
-| `core_llm.py` | `pytest test_json_structured.py test_cache_powtorki.py test_sprzatanie_bundla.py test_openrouter.py test_myslenie_dev.py` |
+| `core_llm.py` | `pytest test_json_structured.py test_cache_powtorki.py test_sprzatanie_bundla.py test_openrouter.py test_myslenie_dev.py test_modele_myslace_zawsze.py test_thinking_dialekty.py` |
+| `dziennik_myslenia.py`, `tlumacz_rdzen.py` (thinking log, request ladder) | `pytest test_myslenie_dev.py` |
+| `gui_opowiesci.py`, or the turn queue / summary in `opowiesci_ai.py` | `pytest test_pamiec_opowiesci.py test_modele_myslace_zawsze.py` |
 | `core_updater.py` | `pytest test_core_updater.py test_patch_dev.py` |
 | `core_markdown.py` | `pytest test_markdown_poliglota.py` |
 | `build_release.py`, `patch_dev.json`, `installer.iss`, `diagnoza_importow.py` | `pytest test_patch_dev.py test_sprzatanie_bundla.py test_diagnoza_importow.py` |

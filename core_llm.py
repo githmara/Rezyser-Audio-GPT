@@ -1573,6 +1573,34 @@ def _zbierz_myslenie(klient: "KlientLLM", tekst: Any) -> None:
         zapis.append(tekst.strip())
 
 
+def zbierz_myslenie_anthropic(klient: "KlientLLM", resp: Any) -> None:
+    """Myślenie z bloków `thinking` jednej odpowiedzi natywnego API."""
+    _zbierz_myslenie(klient, "\n\n".join(
+        getattr(b, "thinking", "") or "" for b in resp.content
+        if getattr(b, "type", None) == "thinking"))
+
+
+def _dopisz_slad(slad: list[dict[str, Any]] | None, mdl: str, resp: Any,
+                 kwargs: dict[str, Any]) -> None:
+    """Jeden wpis diagnostyczny na każdą OPŁACONĄ odpowiedź natywnego API."""
+    if slad is None:
+        return
+    uzycie = getattr(resp, "usage", None)
+    slad.append({
+        "proba":      len(slad) + 1,
+        "model":      mdl,
+        "request_id": getattr(resp, "_request_id", None),
+        "stop_reason": getattr(resp, "stop_reason", None),
+        # Sam `format` — inne pola `output_config` (np. `effort`) to nie
+        # schemat, a ich obecność udawałaby „inny schemat" w diagnozie.
+        "schemat":    _odcisk_schematu(
+            {"format": kwargs["output_config"]["format"]}
+            if "format" in kwargs.get("output_config", {}) else None),
+        "wejscie_tok":  getattr(uzycie, "input_tokens", None),
+        "wyjscie_tok":  getattr(uzycie, "output_tokens", None),
+    })
+
+
 def mysli_czytelnie(klient: "KlientLLM", mdl: str) -> bool:
     """Czy myślenie tego modelu da się PRZECZYTAĆ (i dlatego warto je podbijać).
 
@@ -1913,6 +1941,8 @@ def _wywolaj_anthropic(
             czas = timeout + (ZAPAS_CZASU_MYSLENIA
                               if kwargs["max_tokens"] > max_tokens else 0.0)
             resp = klient.sdk.with_options(timeout=czas).messages.create(**kwargs)
+            zbierz_myslenie_anthropic(klient, resp)
+            _dopisz_slad(slad, mdl, resp, kwargs)
             if (getattr(resp, "stop_reason", None) == STOP_SCHEMAT
                     and STOP_SCHEMAT not in zdjete):
                 zdjete.add(STOP_SCHEMAT)
@@ -1963,27 +1993,9 @@ def _wywolaj_anthropic(
     tekst = "".join(
         b.text for b in resp.content if getattr(b, "type", None) == "text"
     )
-    _zbierz_myslenie(klient, "\n\n".join(
-        getattr(b, "thinking", "") or "" for b in resp.content
-        if getattr(b, "type", None) == "thinking"))
     stop = getattr(resp, "stop_reason", None)
     if stop == STOP_SCHEMAT:
         tekst = ""   # niezgodna ze schematem: nie wolno jej użyć nawet w części
-    if slad is not None:
-        uzycie = getattr(resp, "usage", None)
-        slad.append({
-            "proba":      len(slad) + 1,
-            "model":      mdl,
-            "request_id": getattr(resp, "_request_id", None),
-            "stop_reason": stop,
-            # Sam `format` — inne pola `output_config` (np. `effort`) to nie
-            # schemat, a ich obecność udawałaby „inny schemat" w diagnozie.
-            "schemat":    _odcisk_schematu(
-                {"format": kwargs["output_config"]["format"]}
-                if "format" in kwargs.get("output_config", {}) else None),
-            "wejscie_tok":  getattr(uzycie, "input_tokens", None),
-            "wyjscie_tok":  getattr(uzycie, "output_tokens", None),
-        })
     return tekst, stop
 
 

@@ -1,12 +1,11 @@
 # -----------------------------------------------------------------------------
-#  RESUMEN — compresión automática de `ostatnie_tury` después de superar
-#  el umbral de memoria del modelo (PROG_OSTRZEZENIE = 70 % de 128k
-#  tokens ≈ 89,6k). El resultado sustituye todo el historial de turnos
-#  por una sola entrada con el formato `{"akcja_gracza": "(resumen de
-#  turnos previos)", "narracja_skrot": <resultado>}`. La GUI lo lanza en
-#  un hilo de fondo DESPUÉS de un turno exitoso, bloqueando
-#  `_btn_wyslij` hasta que termine (guardia de race condition
-#  `_meta_w_toku=True`).
+#  RESUMEN — memoria a largo plazo de la partida. Se ejecuta cada pocos turnos,
+#  cuando se acumulan `TURY_DO_STRESZCZENIA` turnos literales (opowiesci_ai.py).
+#  El resultado sustituye el resumen anterior y los turnos más antiguos por una
+#  sola entrada `{"akcja_gracza": "(resumen de turnos previos)",
+#  "narracja_skrot": <resultado>}`; el último turno se conserva literal. La GUI
+#  lo hace en un hilo de fondo DESPUÉS de un turno exitoso y mientras tanto
+#  bloquea `_btn_wyslij` (`_meta_w_toku=True`).
 # -----------------------------------------------------------------------------
 id: streszczenie
 etykieta: "Resumen automático de contexto"
@@ -17,12 +16,12 @@ kolejnosc: 60
 # Temperatura baja — queremos un resumen fiel y factual (no creativo).
 model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 2000
+max_tokens: 3000
 timeout_s: 60.0
 
 # --- Prompt de sistema ---
 prompt_systemowy: |
-  Eres un asistente narrativo. Recibirás una lista de los turnos recientes de una historia interactiva (acción del jugador + narración condensada por turno). Genera un condensado de 200-400 palabras que cubra: acontecimientos clave de la trama, decisiones del jugador y sus consecuencias, personajes importantes que aparecen en la narración, lugares visitados, hilos sin resolver. Escribe en tercera persona, de forma neutra, como un resumen de novela — NO es un turno de juego, el jugador no lo lee como narración, sino que el motor narrativo lo utiliza como memoria a largo plazo.
+  Eres un asistente narrativo. Recibirás una lista de los turnos recientes de una historia interactiva (acción del jugador + narración condensada por turno). Genera un condensado de 250-500 palabras que cubra: acontecimientos clave de la trama, decisiones del jugador y sus consecuencias, personajes importantes que aparecen en la narración, lugares visitados, hilos sin resolver. Escribe en tercera persona, de forma neutra, como un resumen de novela — NO es un turno de juego, el jugador no lo lee como narración, sino que el motor narrativo lo utiliza como memoria a largo plazo. Si la primera entrada de la lista es un resumen de turnos anteriores, intégralo con los turnos nuevos en un solo texto: conserva sus hechos, nombres, lugares e hilos sin resolver, y acorta únicamente los detalles que no influyan en el resto de la trama.
 
 # --- role=user message wrappers (lifted out of opowiesci_ai.py, v17.9) ---
 instrukcja_payload: "La lista de turnos a resumir está abajo."

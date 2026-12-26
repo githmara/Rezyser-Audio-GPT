@@ -1505,13 +1505,12 @@ opowiesci:
   pamiec_etap_ostrzezenie: "⚠️ avertissement"
   pamiec_etap_alarm: "🚨 ALERTE"
   status_streszczanie: "Auto-résumé du contexte en cours…"
-  streszczenie_skonczone_tytul: "Mémoire du modèle récupérée"
-  streszczenie_skonczone_tresc: "Auto-résumé des {liczba_tur} tours précédents terminé. Tampon libéré — vous pouvez continuer à jouer."
+  err_streszczenie: "La mémoire de la partie n'a pas pu être résumée. Votre dernier tour est enregistré et rien n'est perdu — vous pouvez continuer à jouer. L'application réessaiera dans quelques tours. Si ce message revient sans cesse, le modèle risque, avec le temps, d'oublier les événements les plus anciens ; l'histoire complète reste dans le fichier de narration."
   cinematic_warning_dlg_tytul: "📖 Interlude dramatique — 150e tour"
   cinematic_warning_dlg_lbl: "Le moteur narratif interrompt la narration avec un avertissement spécial pour vous :"
   cinematic_warning_dlg_name: "Champ avec le contenu de l'avertissement cinématique"
   alarm_blokada_tytul: "Mémoire du modèle surchargée"
-  alarm_blokada_tresc: "Le tampon de contexte est rempli à {procent}%. L'auto-résumé n'a pas libéré d'espace. Essayez de terminer le jeu et de le recharger — le moteur ne chargera que l'état du fichier game.json, sans l'historique des derniers tours."
+  alarm_blokada_tresc: "Le contexte du modèle est rempli à {procent}%. Presque toute la place est occupée par les règles du monde de cette partie. Raccourcissez-les à l'aide du bouton d'édition des règles du monde, puis renvoyez le tour."
 
   # ---- Faza 5: Quick Start preset picker ----------------------------------
   lbl_quick_start: "Démarrage rapide :"

@@ -1,12 +1,11 @@
 # -----------------------------------------------------------------------------
-#  RIASSUNTO — compressione automatica di `ostatnie_tury` dopo il
-#  superamento della soglia di memoria del modello (PROG_OSTRZEZENIE =
-#  70 % di 128k token ≈ 89,6k). Il risultato sostituisce tutta la storia
-#  dei turni con una singola voce in formato `{"akcja_gracza":
-#  "(riassunto dei turni precedenti)", "narracja_skrot": <risultato>}`.
-#  L'interfaccia lo lancia in un thread in background DOPO un turno
-#  riuscito, bloccando `_btn_wyslij` finché non termina (race condition
-#  guard `_meta_w_toku=True`).
+#  RIASSUNTO — memoria a lungo termine della partita. Viene eseguito ogni pochi
+#  turni, quando si accumulano `TURY_DO_STRESZCZENIA` turni letterali
+#  (opowiesci_ai.py). Il risultato sostituisce il riassunto precedente e i turni
+#  più vecchi con una sola voce `{"akcja_gracza": "(riassunto dei turni
+#  precedenti)", "narracja_skrot": <risultato>}`; l'ultimo turno resta parola per
+#  parola. L'interfaccia lo fa in un thread in background DOPO un turno riuscito
+#  e nel frattempo blocca `_btn_wyslij` (`_meta_w_toku=True`).
 # -----------------------------------------------------------------------------
 id: streszczenie
 etykieta: "Riassunto automatico del contesto"
@@ -17,12 +16,12 @@ kolejnosc: 60
 # Temperatura bassa — vogliamo un riassunto fedele e fattuale (non creativo).
 model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 2000
+max_tokens: 3000
 timeout_s: 60.0
 
 # --- Prompt di sistema ---
 prompt_systemowy: |
-  Sei un assistente narrativo. Ricevi un elenco dei turni recenti di una storia interattiva (azione del giocatore + narrazione condensata per turno). Genera un riassunto di 200-400 parole che copra: gli eventi chiave della trama, le decisioni del giocatore e le loro conseguenze, i personaggi importanti che appaiono nella narrazione, i luoghi visitati, i fili irrisolti. Scrivi in terza persona, in modo neutro, come un riassunto di romanzo — NON è un turno di gioco, il giocatore non lo legge come narrazione, è il motore narrativo che lo usa come memoria a lungo termine.
+  Sei un assistente narrativo. Ricevi un elenco dei turni recenti di una storia interattiva (azione del giocatore + narrazione condensata per turno). Genera un riassunto di 250-500 parole che copra: gli eventi chiave della trama, le decisioni del giocatore e le loro conseguenze, i personaggi importanti che appaiono nella narrazione, i luoghi visitati, i fili irrisolti. Scrivi in terza persona, in modo neutro, come un riassunto di romanzo — NON è un turno di gioco, il giocatore non lo legge come narrazione, è il motore narrativo che lo usa come memoria a lungo termine. Se la prima voce dell'elenco è un riassunto di turni precedenti, uniscilo ai nuovi turni in un unico testo: conserva i suoi fatti, nomi, luoghi e fili irrisolti, e accorcia solo i dettagli che non influiscono sul seguito della trama.
 
 # --- role=user message wrappers (lifted out of opowiesci_ai.py, v17.9) ---
 instrukcja_payload: "L'elenco dei turni da riassumere è qui sotto."

@@ -60,11 +60,15 @@ class DziennikMyslenia:
             with _blokada:
                 self.sciezka.parent.mkdir(parents=True, exist_ok=True)
                 tryb = "w" if self._od_nowa else "a"
-                with open(self.sciezka, tryb, encoding="utf-8", newline="\n") as fh:
+                with open(self.sciezka, tryb, encoding="utf-8",
+                          errors="replace", newline="\n") as fh:
                     fh.write(f"{naglowek}\n\n{tekst.strip()}\n\n")
                 self._od_nowa = False
                 _przytnij(self.sciezka)
-        except OSError:   # plik otwarty na wyłączność, dysk pełny, brak praw
+        # Nie samo `OSError` (plik zajęty, dysk pełny, brak praw): połówka
+        # emoji w streszczeniu dawała `UnicodeEncodeError`, który wychodził
+        # z `wywolaj_llm` i kasował opłaconą odpowiedź (audyt 19.24).
+        except Exception:  # noqa: BLE001
             pass
 
 

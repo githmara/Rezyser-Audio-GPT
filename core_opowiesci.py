@@ -106,7 +106,7 @@ class ProjektOpowiesci:
                              jeśli świat ma być wylosowany przez LLM
         numer_tury         : licznik; 0 przed pierwszą turą, inkrementowany
                              przed wysyłką w ``OpowiesciPanel._on_wyslij``
-        ostatnie_tury      : skondensowana historia (FIFO, ostatnie 6 par
+        ostatnie_tury      : skondensowana historia (streszczenie + pary
                              akcja+narracja_skrót); Faza 4 doda streszczenie
         zasady_swiata      : opcjonalny tekst z regułami świata zdefiniowanymi
                              przez gracza (fonetyka tożsamości, koncepcje
@@ -136,6 +136,9 @@ class ProjektOpowiesci:
         self.ostatnie_tury: list[dict[str, str]] = []
         self.zasady_swiata: str = ""
         self.ostatnie_wybory: list[dict[str, str]] = []
+        # Numer tury, od której wolno znowu streszczać (przerwa po porażce).
+        # Tylko w pamięci: nowa albo wczytana gra zaczyna bez przerwy.
+        self.streszczenie_od_tury: int = 0
 
     # ------------------------------------------------------------------
     # Walidacja stanu

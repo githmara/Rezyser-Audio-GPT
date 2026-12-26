@@ -2010,13 +2010,12 @@ opowiesci:
   pamiec_etap_alarm:         "🚨 ALARM"
   pamiec_status_offline:     "⚠️ Brak Internetu: dokładny licznik pamięci jest niedostępny, wartości są przybliżone (~{procent}% — {tokeny} tokenów). Po odzyskaniu połączenia uruchom aplikację ponownie."
   status_streszczanie:       "Auto-streszczenie kontekstu w toku…"
-  streszczenie_skonczone_tytul: "Pamięć modelu odzyskana"
-  streszczenie_skonczone_tresc: "Auto-streszczenie poprzednich {liczba_tur} tur zakończone. Bufor zwolniony — możesz kontynuować rozgrywkę."
+  err_streszczenie: "Nie udało się skrócić pamięci gry. Twoja ostatnia tura jest zapisana i nic nie zginęło — możesz grać dalej. Aplikacja spróbuje ponownie za kilka tur. Jeśli ten komunikat stale wraca, model może z czasem zapomnieć najstarsze wydarzenia; pełna historia zostaje w pliku narracji."
   cinematic_warning_dlg_tytul:  "📖 Przerywnik dramatyczny — 150. tura"
   cinematic_warning_dlg_lbl:    "Silnik narracyjny przerywa narrację specjalnym ostrzeżeniem dla Ciebie:"
   cinematic_warning_dlg_name:   "Pole z treścią Cinematic Meta Warning"
   alarm_blokada_tytul:       "Pamięć modelu przeładowana"
-  alarm_blokada_tresc:       "Bufor kontekstu jest zapełniony w {procent}%. Auto-streszczenie nie zwolniło miejsca. Spróbuj zakończyć grę i wczytać ją ponownie — silnik załaduje tylko stan z pliku game.json, bez historii ostatnich tur."
+  alarm_blokada_tresc: "Kontekst modelu jest zapełniony w {procent}%. Prawie całe miejsce zajmują zasady świata tej gry. Skróć je przyciskiem edycji zasad świata i wyślij turę ponownie."
 
   # ---- Faza 5: Quick Start preset picker ----------------------------------
   lbl_quick_start:           "Quick Start:"

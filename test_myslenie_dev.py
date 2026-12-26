@@ -9,7 +9,8 @@ Pilnuje rzeczy, których nie widzi żadna bramka treści:
      a nie samo słowo w treści błędu (bliźniak ATA 2.0.1, Z1);
   3. pamięć odrzuceń `reasoning` ma effort w kluczu (bliźniak ATA 2.0.1, Z3);
   4. effort podbijamy tylko tam, gdzie myślenie da się przeczytać;
-  6. `dziennik_myslenia`: zapis aplikacji i braci, limit rozmiaru, zero wyjątków.
+  6. `dziennik_myslenia`: zapis aplikacji i braci, limit rozmiaru, zero wyjątków;
+  7. audyt 19.24: uszkodzony znak, próba odrzucona przez schemat, dialekt w rdzeniu.
 
 Mock SDK, zero wywołań API.
 
@@ -321,6 +322,64 @@ def test_akcenty_i_docs_oddaja_dziennik_po_probie(tmp_path, monkeypatch):
     ak.generuj_pare(klient, "pl", "testowy_nieistniejacy", "fi", model="m", dry_run=False,
                     pary=ak.pary_akcentowe(), cp=None)
     assert klient.myslenie_zapis is dziennik
+
+
+# --- 7. audyt 19.24 -------------------------------------------------------------
+def test_uszkodzony_znak_w_mysleniu_nie_kasuje_odpowiedzi(tmp_path):
+    klient = cl.KlientLLM(cl.PROVIDER_ANTHROPIC, _Anthropic([f"Emoji {chr(0xD83D)} koniec."]))
+    klient.myslenie_zapis = dm.DziennikMyslenia(tmp_path / "m.txt")
+    assert _tekst(klient)
+    assert "koniec." in (tmp_path / "m.txt").read_text(encoding="utf-8")
+
+
+def _porazka_i_sukces():
+    def _odp(mysl, tekst, stop):
+        return SimpleNamespace(content=[SimpleNamespace(type="thinking", thinking=mysl),
+                                        SimpleNamespace(type="text", text=tekst)],
+                               stop_reason=stop)
+    return [_odp("Pierwsza.", "{", cl.STOP_SCHEMAT), _odp("Druga.", ODP, "end_turn")]
+
+
+def test_proba_odrzucona_przez_schemat_zostawia_myslenie_i_slad(monkeypatch):
+    for wolaj in ("core", "rdzen"):
+        odpowiedzi, slad = _porazka_i_sukces(), []
+        sdk = _Anthropic([])
+        monkeypatch.setattr(sdk, "create", lambda **_kw: odpowiedzi.pop(0))
+        klient = cl.KlientLLM(cl.PROVIDER_ANTHROPIC, sdk)
+        klient.myslenie_zapis = []
+        if wolaj == "core":
+            cl.wywolaj_llm(klient, model="claude-sonnet-5-6", system="s",
+                           messages=[{"role": "user", "content": "u"}], max_tokens=100,
+                           temperature=1.0, timeout=5.0, slad=slad)
+            assert [w["stop_reason"] for w in slad] == [cl.STOP_SCHEMAT, "end_turn"]
+        else:
+            tr.wywolaj_llm(klient, model="claude-sonnet-5-6", system="T.", nazwa_celu="Suomi",
+                           kod="fi", pozycje=[(1, "pole", "Dom")], max_tokens=1000)
+        assert klient.myslenie_zapis == ["Pierwsza.", "Druga."], wolaj
+
+
+def test_rdzen_placi_za_odrzucone_adaptive_raz_na_sesje():
+    sdk = _Anthropic([BadRequestError("adaptive thinking is not supported on this model"), "", ""])
+    klient = cl.KlientLLM(cl.PROVIDER_ANTHROPIC, sdk)
+    for _ in range(2):
+        tr.wywolaj_llm(klient, model="claude-haiku-4-5", system="T.", nazwa_celu="Suomi",
+                       kod="fi", pozycje=[(1, "pole", "Dom")], max_tokens=1000)
+    assert [w["thinking"]["type"] for w in sdk.wyslane] == ["adaptive", "disabled", "disabled"]
+
+
+def test_rdzen_podlacza_dziennik_brata(tmp_path, monkeypatch):
+    monkeypatch.setattr(tr, "zbuduj_klienta_tlumacza",
+                        lambda _k: cl.KlientLLM(cl.PROVIDER_ANTHROPIC, _Anthropic([])))
+    monkeypatch.setattr(sys, "argv", ["buduj_wielojezyczne_ui.py"])
+    klient = tr.zainicjuj_klienta_anthropic(tmp_path)
+    assert klient.myslenie_zapis.sciezka == tmp_path / "skrypty" / "myslenie_ui.md"
+
+
+def test_dziennik_aplikacji_jest_poza_repo():
+    """Plik cytuje prozę użytkownika: `git add -A` nie może go zabrać."""
+    from pathlib import Path
+    wpisy = Path(cl.__file__).with_name(".gitignore").read_text(encoding="utf-8").splitlines()
+    assert dm.PLIK_APLIKACJI in [w.strip() for w in wpisy]
 
 
 if __name__ == "__main__":

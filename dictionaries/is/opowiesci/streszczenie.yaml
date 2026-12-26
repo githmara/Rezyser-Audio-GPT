@@ -1,11 +1,10 @@
 # -----------------------------------------------------------------------------
-#  SAMANTEKT — sjálfvirk samþjöppun á `ostatnie_tury` eftir að farið
-#  hefur fram úr þröskuldi módelminnis (PROG_OSTRZEZENIE = 70 % af 128k
-#  tákn ≈ 89,6k). Niðurstaðan kemur í stað alls sögu-umferða með einni
-#  færslu í sniðinu `{"akcja_gracza": "(samantekt fyrri umferða)",
-#  "narracja_skrot": <niðurstaða>}`. Viðmótið ræsir hana í bakgrunni
-#  EFTIR vel heppnaða umferð, læsir `_btn_wyslij` þangað til hún klárar
-#  (kapphlaupsskilyrðisvörn `_meta_w_toku=True`).
+#  SAMANTEKT — langtímaminni leiksins. Keyrð á nokkurra umferða fresti þegar
+#  `TURY_DO_STRESZCZENIA` orðréttar umferðir hafa safnast upp (opowiesci_ai.py).
+#  Niðurstaðan kemur í stað fyrri samantektar og eldri umferða með einni færslu
+#  `{"akcja_gracza": "(samantekt fyrri umferða)", "narracja_skrot": <niðurstaða>}`;
+#  síðasta umferðin helst orðrétt. Viðmótið gerir þetta í bakgrunnsþræði EFTIR
+#  vel heppnaða umferð og læsir `_btn_wyslij` á meðan (`_meta_w_toku=True`).
 # -----------------------------------------------------------------------------
 id: streszczenie
 etykieta: "Sjálfvirk samhengissamantekt"
@@ -16,12 +15,12 @@ kolejnosc: 60
 # Lágt hitastig — við viljum trúfasta, staðreyndakennda samantekt (ekki skapandi).
 model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 2000
+max_tokens: 3000
 timeout_s: 60.0
 
 # --- Kerfishvati ---
 prompt_systemowy: |
-  Þú ert frásagnaraðstoðarmaður. Þú færð lista yfir nýlegar umferðir gagnvirkrar sögu (aðgerð leikmanns + samþjöppuð frásögn á umferð). Myndaðu 200 til 400 orða samantekt sem nær yfir: lykilatburði söguþráðarins, val leikmannsins og afleiðingar þeirra, mikilvægar persónur sem birtast í frásögninni, staði sem heimsóttir hafa verið, óleysta þræði. Skrifaðu í þriðju persónu, á hlutlausan hátt, eins og skáldsögusamantekt — ÞETTA ER EKKI leikumferð, leikmaðurinn les þetta ekki sem frásögn, frásagnarvélin notar þetta sem langtímaminni.
+  Þú ert frásagnaraðstoðarmaður. Þú færð lista yfir nýlegar umferðir gagnvirkrar sögu (aðgerð leikmanns + samþjöppuð frásögn á umferð). Myndaðu 250 til 500 orða samantekt sem nær yfir: lykilatburði söguþráðarins, val leikmannsins og afleiðingar þeirra, mikilvægar persónur sem birtast í frásögninni, staði sem heimsóttir hafa verið, óleysta þræði. Skrifaðu í þriðju persónu, á hlutlausan hátt, eins og skáldsögusamantekt — ÞETTA ER EKKI leikumferð, leikmaðurinn les þetta ekki sem frásögn, frásagnarvélin notar þetta sem langtímaminni. Ef fyrsta færslan á listanum er samantekt á eldri umferðum skaltu fella hana saman við nýju umferðirnar í eina heild: haltu staðreyndum hennar, nöfnum, stöðum og óleystum þráðum og styttu aðeins smáatriði sem skipta ekki máli fyrir framhald söguþráðarins.
 
 # --- role=user message wrappers (lifted out of opowiesci_ai.py, v17.9) ---
 instrukcja_payload: "Listi yfir umferðir til samantektar er hér að neðan."

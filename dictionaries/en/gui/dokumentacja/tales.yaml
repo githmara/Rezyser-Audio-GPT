@@ -112,10 +112,12 @@ tresc:
 
     🟢 clean (0%) — the game has just started, no saved turns.
     🟢 OK (1-69%) — everything is normal, you can continue without restrictions.
-    ⚠️ warning (70-89%) — the engine automatically generates a summary of previous turns in the background thread. A message will appear: "{opowiesci.status_streszczanie}" — do not send the next turn until the summary is complete. After success, the previous turns will be condensed into a single digest, the buffer will be freed, and you will receive a confirmation "{opowiesci.streszczenie_skonczone_tytul}" with the number of condensed turns.
-    🚨 ALARM (90%+) — auto-summarization did not free the buffer (a rare case after an AI connection failure). Sending the next turn is blocked. Force the game to end via /koniec, then reload it — the engine will load the saved game state on its own without the history of the last turns, and the buffer will be fresh.
+    ⚠️ warning (70-89%) — this game's world rules are very long. You can keep playing, but it is worth shortening them with the "{opowiesci.btn_zasady_swiata_label}" button.
+    🚨 ALARM (90%+) — the world rules have taken up almost the entire window and sending the next turn is blocked. Shorten them with the "{opowiesci.btn_zasady_swiata_label}" button and send the turn again.
 
-    In practice, the auto-reduction mechanism is invisible — the player does not feel that anything is happening, because the background thread resolves the issue before it is noticed. The only important thing is that you do not send the next turn while auto-summarization is in progress (the "{opowiesci.btn_wyslij_label}" button is grayed out at that time).
+    You do not need to look after the older turns, because the application does it for you. The model remembers the most recent turns almost word for word, and every few turns (roughly every five) the earlier events are condensed into a single summary that stays in memory until the end of the game. The status "{opowiesci.status_streszczanie}" appears then, and the "{opowiesci.btn_wyslij_label}" button is grayed out. This usually takes less than half a minute; a second bell means that you can send the next turn. Each summary is one additional, small paid call to the model.
+
+    If a summary fails, you will see a message, but nothing is lost: the last turn is saved, you can keep playing, and the application will try again in a few turns.
   krok_8_cinematic_warning: |
     ## STEP 8: Cinematic Meta Warning — a dramatic interlude after turn 150
 
@@ -155,7 +157,7 @@ tresc:
     Cause and solution: This is the same situation as the problem above — the "{opowiesci.btn_wyslij_label}" button was momentarily grayed out at that moment (auto-summarization or Cinematic Warning was running in the background). Normally, clicking a choice is a ready move and it goes straight to the engine; however, when sending is temporarily blocked, the application doesn't lose your choice — it instead types its content into the action field and places the cursor there. You then have two options. First: wait a few seconds for the button to unlock and send the choice as-is — treating it as a ready draft (this is the default behavior from version 15.1 and later). Second: completely replace the content in the field with your own — this is a particularly good moment right after a Cinematic Meta Warning, when instead of clicking the next dilemma you prefer to type a clear command to wrap up the story and open threads, if you deem it appropriate. After editing, click "{opowiesci.btn_wyslij_label}" (or press Enter).
 
     Problem: The message "{opowiesci.alarm_blokada_tytul}" is blocking the game.
-    Cause and solution: Auto-summarization did not free up the buffer (e.g., a temporary request limit on the AI provider's side). End the game with the /koniec command or close the application, then reload it — the engine will load the saved game state on its own, without the history of the last turns.
+    Cause and solution: This game's world rules are so long that they take up almost the entire context window of the model. Open them with the "{opowiesci.btn_zasady_swiata_label}" button, shorten them and send the turn again. Reloading the game will not help, because the rules are saved with it.
 
     Problem: In Choices mode, the engine did not generate buttons, even though I expected them.
     Cause and solution: Model hallucination — despite mode 4, the LLM returned an empty choices array. The application intentionally hides the choices area in this case (instead of showing an empty placeholder) and allows you to continue with free text. The next turn will most likely generate choices correctly.

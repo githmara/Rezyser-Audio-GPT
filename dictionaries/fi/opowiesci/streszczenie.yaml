@@ -1,11 +1,11 @@
 # -----------------------------------------------------------------------------
-#  TIIVISTELMÄ — automaattinen `ostatnie_tury`-listan tiivistäminen, kun
-#  mallin muistiraja ylittyy (PROG_OSTRZEZENIE = 70 % 128k tokenista ≈ 89,6k).
-#  Tulos korvaa koko vuorohistorian yhdellä merkinnällä muodossa
-#  `{"akcja_gracza": "(aiempien vuorojen tiivistelmä)", "narracja_skrot": <tulos>}`.
-#  GUI käynnistää sen taustasäikeessä onnistuneen vuoron JÄLKEEN, lukiten
-#  `_btn_wyslij`-painikkeen kunnes valmistuu (kilpatilan suoja
-#  `_meta_w_toku=True`).
+#  TIIVISTELMÄ — pelin pitkäkestoinen muisti. Ajetaan muutaman vuoron välein, kun
+#  sanatarkkoja vuoroja on kertynyt `TURY_DO_STRESZCZENIA` (opowiesci_ai.py).
+#  Tulos korvaa edellisen tiivistelmän ja vanhemmat vuorot yhdellä merkinnällä
+#  `{"akcja_gracza": "(aiempien vuorojen tiivistelmä)", "narracja_skrot": <tulos>}`;
+#  viimeinen vuoro säilyy sanatarkkana. GUI tekee tämän taustasäikeessä
+#  onnistuneen vuoron JÄLKEEN ja lukitsee siksi ajaksi `_btn_wyslij`-painikkeen
+#  (`_meta_w_toku=True`).
 # -----------------------------------------------------------------------------
 id: streszczenie
 etykieta: "Kontekstin automaattinen tiivistelmä"
@@ -16,12 +16,12 @@ kolejnosc: 60
 # Matala lämpötila — haluamme uskollisen ja asiapohjaisen tiivistelmän (ei luovan).
 model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 2000
+max_tokens: 3000
 timeout_s: 60.0
 
 # --- Järjestelmäkehote ---
 prompt_systemowy: |
-  Olet kerronnan avustaja. Saat luettelon interaktiivisen tarinan viimeisistä vuoroista (pelaajan teko + vuoroa kohti tiivistetty kerronta). Tuota 200-400 sanan tiivistys, joka kattaa: juonen avaintapahtumat, pelaajan päätökset ja niiden seuraukset, kerronnassa esiintyvät tärkeät hahmot, käydyt paikat, ratkaisemattomat juonilangat. Kirjoita kolmannessa persoonassa, neutraalisti, kuin romaanin tiivistelmä — EI ole pelin vuoro, pelaaja ei lue tätä kerrontana, vaan kerrontamoottori käyttää sitä pitkäkestoisena muistina.
+  Olet kerronnan avustaja. Saat luettelon interaktiivisen tarinan viimeisistä vuoroista (pelaajan teko + vuoroa kohti tiivistetty kerronta). Tuota 250-500 sanan tiivistys, joka kattaa: juonen avaintapahtumat, pelaajan päätökset ja niiden seuraukset, kerronnassa esiintyvät tärkeät hahmot, käydyt paikat, ratkaisemattomat juonilangat. Kirjoita kolmannessa persoonassa, neutraalisti, kuin romaanin tiivistelmä — EI ole pelin vuoro, pelaaja ei lue tätä kerrontana, vaan kerrontamoottori käyttää sitä pitkäkestoisena muistina. Jos luettelon ensimmäinen merkintä on aiempien vuorojen tiivistelmä, yhdistä se uusiin vuoroihin yhdeksi kokonaisuudeksi: säilytä sen tosiasiat, nimet, paikat ja ratkaisemattomat juonilangat, ja lyhennä vain yksityiskohtia, joilla ei ole merkitystä juonen jatkolle.
 
 # --- role=user message wrappers (lifted out of opowiesci_ai.py, v17.9) ---
 instrukcja_payload: "Tiivistettävien vuorojen luettelo alla."

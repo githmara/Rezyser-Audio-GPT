@@ -1,11 +1,11 @@
 # -----------------------------------------------------------------------------
-#  RÉSUMÉ — compression automatique de `ostatnie_tury` après dépassement
-#  du seuil de mémoire du modèle (PROG_OSTRZEZENIE = 70 % de 128k
-#  tokens ≈ 89,6k). Le résultat remplace tout l'historique des tours par
-#  une seule entrée au format `{"akcja_gracza": "(résumé des tours
-#  précédents)", "narracja_skrot": <résultat>}`. L'interface le lance dans
-#  un thread d'arrière-plan APRÈS un tour réussi, bloquant `_btn_wyslij`
-#  jusqu'à la fin (garde de race condition `_meta_w_toku=True`).
+#  RÉSUMÉ — mémoire à long terme de la partie. Lancé tous les quelques tours, dès
+#  que `TURY_DO_STRESZCZENIA` tours littéraux se sont accumulés (opowiesci_ai.py).
+#  Le résultat remplace le résumé précédent et les tours plus anciens par une
+#  seule entrée `{"akcja_gracza": "(résumé des tours précédents)",
+#  "narracja_skrot": <résultat>}` ; le dernier tour reste mot pour mot.
+#  L'interface le fait dans un thread d'arrière-plan APRÈS un tour réussi et
+#  bloque `_btn_wyslij` pendant ce temps (`_meta_w_toku=True`).
 # -----------------------------------------------------------------------------
 id: streszczenie
 etykieta: "Résumé automatique du contexte"
@@ -16,12 +16,12 @@ kolejnosc: 60
 # Température basse — nous voulons un résumé fidèle et factuel (non créatif).
 model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 2000
+max_tokens: 3000
 timeout_s: 60.0
 
 # --- Prompt système ---
 prompt_systemowy: |
-  Tu es un assistant narratif. Tu reçois une liste des tours récents d'une histoire interactive (action du joueur + narration condensée par tour). Génère un condensé de 200 à 400 mots couvrant : les événements clés de l'intrigue, les décisions du joueur et leurs conséquences, les personnages importants apparaissant dans la narration, les lieux visités, les fils non résolus. Écris à la troisième personne, de manière neutre, comme un résumé de roman — CE N'EST PAS un tour de jeu, le joueur ne le lit pas comme une narration, c'est le moteur narratif qui l'utilise comme mémoire à long terme.
+  Tu es un assistant narratif. Tu reçois une liste des tours récents d'une histoire interactive (action du joueur + narration condensée par tour). Génère un condensé de 250 à 500 mots couvrant : les événements clés de l'intrigue, les décisions du joueur et leurs conséquences, les personnages importants apparaissant dans la narration, les lieux visités, les fils non résolus. Écris à la troisième personne, de manière neutre, comme un résumé de roman — CE N'EST PAS un tour de jeu, le joueur ne le lit pas comme une narration, c'est le moteur narratif qui l'utilise comme mémoire à long terme. Si la première entrée de la liste est un résumé de tours antérieurs, fusionne-le avec les nouveaux tours en un seul ensemble : conserve ses faits, ses noms, ses lieux et ses fils non résolus, et ne raccourcis que les détails sans incidence sur la suite de l'intrigue.
 
 # --- role=user message wrappers (lifted out of opowiesci_ai.py, v17.9) ---
 instrukcja_payload: "La liste des tours à résumer est ci-dessous."

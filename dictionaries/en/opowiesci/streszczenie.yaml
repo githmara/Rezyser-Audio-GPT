@@ -1,11 +1,10 @@
 # -----------------------------------------------------------------------------
-#  SUMMARY — automatic compression of `ostatnie_tury` after the model's
-#  memory threshold (PROG_OSTRZEZENIE = 70% of 128k tokens ≈ 89.6k) is
-#  exceeded. The result replaces the whole turn history with a single entry
-#  of the form `{"akcja_gracza": "(summary of previous turns)",
-#  "narracja_skrot": <result>}`. The GUI spawns this on a background thread
-#  AFTER a successful turn, blocking `_btn_wyslij` until done (race
-#  condition guard `_meta_w_toku=True`).
+#  SUMMARY — the game's long-term memory. Runs every few turns, once
+#  `TURY_DO_STRESZCZENIA` verbatim turns have accumulated (opowiesci_ai.py).
+#  The result replaces the previous summary and the older turns with one entry
+#  `{"akcja_gracza": "(summary of previous turns)", "narracja_skrot": <result>}`;
+#  the last turn stays verbatim. The GUI does this on a background thread AFTER
+#  a successful turn and blocks `_btn_wyslij` meanwhile (`_meta_w_toku=True`).
 # -----------------------------------------------------------------------------
 id: streszczenie
 etykieta: "Automatic context summary"
@@ -16,12 +15,12 @@ kolejnosc: 60
 # Low temperature — we want a faithful, factual summary (not creative).
 model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 2000
+max_tokens: 3000
 timeout_s: 60.0
 
 # --- System prompt ---
 prompt_systemowy: |
-  You are a narrative assistant. You will receive a list of recent turns of an interactive story (player action + condensed narration per turn). Generate a 200-400-word condensate covering: key plot events, the player's decisions and their consequences, important characters appearing in the narration, places visited, unresolved threads. Write in the third person, neutrally, like a novel summary — this is NOT a game turn, the player does not read this as narration, but the narrative engine uses it as long-term memory.
+  You are a narrative assistant. You will receive a list of recent turns of an interactive story (player action + condensed narration per turn). Generate a 250-500-word condensate covering: key plot events, the player's decisions and their consequences, important characters appearing in the narration, places visited, unresolved threads. Write in the third person, neutrally, like a novel summary — this is NOT a game turn, the player does not read this as narration, but the narrative engine uses it as long-term memory. If the first entry on the list is a summary of earlier turns, merge it with the new turns into a single whole: keep its facts, names, places and unresolved threads, and shorten only details that do not affect the plot going forward.
 
 # --- role=user message wrapper (lifted out of opowiesci_ai.py) ------------------
 # Instruction appended BEFORE the JSON payload in `streszczaj_kontekst`.

@@ -1509,13 +1509,12 @@ opowiesci:
   pamiec_etap_ostrzezenie: "⚠️ Warnung"
   pamiec_etap_alarm: "🚨 ALARM"
   status_streszczanie: "Auto-Zusammenfassung des Kontexts läuft…"
-  streszczenie_skonczone_tytul: "Modellspeicher wiederhergestellt"
-  streszczenie_skonczone_tresc: "Auto-Zusammenfassung der letzten {liczba_tur} Runden abgeschlossen. Puffer freigegeben — du kannst das Spiel fortsetzen."
+  err_streszczenie: "Der Spielspeicher konnte nicht zusammengefasst werden. Deine letzte Runde ist gespeichert und nichts ist verloren — du kannst weiterspielen. Die Anwendung versucht es in einigen Runden erneut. Wenn diese Meldung immer wieder erscheint, kann das Modell mit der Zeit die ältesten Ereignisse vergessen; die vollständige Geschichte bleibt in der Erzähldatei."
   cinematic_warning_dlg_tytul: "📖 Dramatische Unterbrechung — 150. Runde"
   cinematic_warning_dlg_lbl: "Die Erzählmaschine unterbricht die Erzählung mit einer speziellen Warnung für dich:"
   cinematic_warning_dlg_name: "Feld mit dem Inhalt der Cinematic Meta Warning"
   alarm_blokada_tytul: "Modellspeicher überladen"
-  alarm_blokada_tresc: "Der Kontextpuffer ist zu {procent}% gefüllt. Die Auto-Zusammenfassung hat keinen Platz freigegeben. Versuche, das Spiel zu beenden und erneut zu laden — die Maschine lädt nur den Zustand aus der Datei game.json, ohne die Geschichte der letzten Runden."
+  alarm_blokada_tresc: "Der Kontext des Modells ist zu {procent}% gefüllt. Fast der gesamte Platz wird von den Weltregeln dieses Spiels belegt. Kürze sie über die Schaltfläche zum Bearbeiten der Weltregeln und sende die Runde erneut."
 
   # ---- Faza 5: Quick Start preset picker ----------------------------------
   lbl_quick_start: "Schnellstart:"

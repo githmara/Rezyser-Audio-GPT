@@ -89,7 +89,7 @@ ENV_FILENAME       = "golden_key.env"
 MODEL_NARRACJA     = "claude-sonnet-5-6"
 # gpt-4o-mini ZOSTAJE wyłącznie do liczenia tokenów (tiktoken o200k_base) na
 # pasku pamięci — NIE jest już modelem LLM. `OKNO_KONTEKSTU_MAX=128k` (core_tokeny)
-# pozostaje LOGICZNYM budżetem kosztu/spójności (+ auto-streszczenie po 70%), nie
+# pozostaje LOGICZNYM budżetem kosztu/spójności, nie
 # realnym oknem 1M Sonneta 4.6.
 MODEL_DOMYSLNY     = ct.MODEL_DOMYSLNY_OPOWIESCI
 TIMEOUT_S          = 120.0
@@ -116,13 +116,55 @@ POZIOM_OK          = ct.POZIOM_OK
 POZIOM_OSTRZEZENIE = ct.POZIOM_OSTRZEZENIE
 POZIOM_ALARM       = ct.POZIOM_ALARM
 
-# v15.5 — sentinel-e wpisów `ostatnie_tury`. Po streszczeniu (>70% okna) lista
-# zwija się do JEDNEGO wpisu z `akcja_gracza == AKCJA_STRESZCZENIE` (cały
-# backstory w `narracja_skrot`). AKCJA_SYNC oznacza wpis-końcówkę dorzucony
+# v15.5 — sentinel-e wpisów `ostatnie_tury`. Wpis z `akcja_gracza ==
+# AKCJA_STRESZCZENIE` (cały backstory w `narracja_skrot`) stoi zawsze PIERWSZY,
+# a za nim tury dosłowne. AKCJA_SYNC oznacza wpis-końcówkę dorzucony
 # przy ręcznym odświeżeniu narracji z dysku. Stałe (zamiast literałów),
 # żeby tworzenie i detekcja sentinela nie rozjechały się.
 AKCJA_STRESZCZENIE = "(streszczenie poprzednich tur)"
 AKCJA_SYNC         = "(narracja zsynchronizowana z dysku)"
+
+# --- Kolejka `ostatnie_tury` (19.24) --------------------------------------------
+# Do 19.23 kolejka miała sztywno sześć pozycji, a streszczenie ruszało od 70%
+# okna 128k. Sześć tur to ok. 3% tego okna, więc próg przekraczały tylko bardzo
+# długie zasady świata: tam streszczenie nic nie zwalniało i wracało co turę,
+# a w zwykłej grze nie powstawało nigdy i model zapominał wszystko sprzed sześciu
+# tur. Dziś streszczenie wyzwala DŁUGOŚĆ KOLEJKI, a jego wpis nigdy nie wypada.
+TURY_DO_STRESZCZENIA   = 6    # tyle dosłownych tur uruchamia streszczenie
+PRZERWA_PO_BLEDZIE     = 5    # tyle tur bez ponawiania po nieudanym streszczeniu
+# Kolejka rośnie, dopóki streszczenie zawodzi (nic nie ginie); granica chroni
+# przed grą, w której zawodzi zawsze (np. mały model na własnym endpoincie).
+MAX_TUR_DOSLOWNYCH     = 18
+
+
+def podziel_kolejke(
+    ostatnie_tury: list[dict[str, str]],
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """``(streszczenie, tury dosłowne)`` — pierwsza lista ma zero albo jeden wpis."""
+    if ostatnie_tury and ostatnie_tury[0].get("akcja_gracza") == AKCJA_STRESZCZENIE:
+        return ostatnie_tury[:1], ostatnie_tury[1:]
+    return [], list(ostatnie_tury)
+
+
+def dopisz_ture(
+    ostatnie_tury: list[dict[str, str]], wpis: dict[str, str],
+) -> list[dict[str, str]]:
+    """Nowa kolejka z turą na końcu; streszczenie nigdy nie wypada."""
+    streszczenie, tury = podziel_kolejke(ostatnie_tury)
+    return streszczenie + [*tury, wpis][-MAX_TUR_DOSLOWNYCH:]
+
+
+def trzeba_streszczac(ostatnie_tury: list[dict[str, str]]) -> bool:
+    """Czy uzbierało się dość dosłownych tur, żeby zwinąć je w streszczenie."""
+    return len(podziel_kolejke(ostatnie_tury)[1]) >= TURY_DO_STRESZCZENIA
+
+
+def zwin_kolejke(
+    ostatnie_tury: list[dict[str, str]], streszczenie: str,
+) -> list[dict[str, str]]:
+    """Kolejka po streszczeniu: jego wpis i ostatnia tura słowo w słowo."""
+    return [{"akcja_gracza": AKCJA_STRESZCZENIE, "narracja_skrot": streszczenie},
+            *ostatnie_tury[-1:]]
 
 # =============================================================================
 # JSON-schema dla strukturyzowanej tury
@@ -277,7 +319,7 @@ class SnapshotOpowiesci:
         nazwa_gry        : etykieta projektu (do logu, do prompt-context)
         numer_tury       : licznik (Python, nie LLM); 1-indexed
         ostatnie_tury    : skondensowana historia, lista par (akcja, narracja);
-                           Faza 3 doda streszczenie po przekroczeniu 70% okna
+                           pierwszy wpis bywa streszczeniem (`dopisz_ture`)
         postacie_aktywne : lista postaci z poprzedniej tury (kontynuacja)
         stan_poprzedni   : `stan` z poprzedniej tury (lokacja, watki, ekwipunek)
         seed_swiata      : opcjonalny opis świata gracza (przy /nowa); pusty
@@ -329,8 +371,7 @@ class StatusPamieci:
     """Status wskaźnika pamięci modelu — gotowe dane dla GUI.
 
     Pole ``poziom`` jest jednym z ``POZIOM_*`` — GUI dobiera kolor
-    (zielony/pomarańczowy/czerwony) i decyduje czy auto-streszczenie
-    odpalić w tle.
+    (zielony/pomarańczowy/czerwony), a przy ALARM blokuje wysyłkę.
     """
     procent:        int          # 0–100, do `wx.Gauge.SetValue()`
     tokeny:         int          # surowa liczba tokenów wejściowych
@@ -1067,7 +1108,7 @@ def oblicz_status_pamieci(
 
 
 # =============================================================================
-# Auto-streszczenie kontekstu (wywoływane po przekroczeniu PROG_OSTRZEZENIE)
+# Auto-streszczenie kontekstu (wywoływane, gdy `trzeba_streszczac`)
 # =============================================================================
 
 def streszczaj_kontekst(
@@ -1077,19 +1118,20 @@ def streszczaj_kontekst(
 ) -> str:
     """Generuje streszczenie ``snapshot.ostatnie_tury`` jako pamięć długotrwałą.
 
+    Streszcza wszystko POZA ostatnią turą (ta zostaje w kolejce dosłownie);
+    poprzednie streszczenie jest pierwszym wpisem listy, a przepis każe je
+    scalić z nowymi turami.
+
     Parametry z `dictionaries/<jezyk>/opowiesci/streszczenie.yaml` (niska
     temperatura → wierne streszczenie, nie kreatywne). GUI po sukcesie
-    zastępuje ``ostatnie_tury`` tablicą z jednym dictem typu
-    ``{"akcja_gracza": "(streszczenie poprzednich N tur)", "narracja_skrot": <streszczenie>}``,
-    żeby kontekst dla LLM zmieścił się w oknie i jednocześnie zachował
-    ciągłość fabularną.
+    zwija ``ostatnie_tury`` przez :func:`zwin_kolejke`.
     """
     jezyk = snapshot.jezyk_projektu or "pl"
     przepis = _zaladuj_przepis(jezyk, "streszczenie")
     efektywny_model = model or przepis.get("model", MODEL_NARRACJA)
 
     payload = {
-        "ostatnie_tury":    snapshot.ostatnie_tury,
+        "ostatnie_tury":    snapshot.ostatnie_tury[:-1],
         "postacie_aktywne": snapshot.postacie_aktywne,
         "stan":             snapshot.stan_poprzedni,
         "tura_numer":       snapshot.numer_tury,
@@ -1107,11 +1149,11 @@ def streszczaj_kontekst(
         temperature=przepis.get("temperatura", 0.3),
         timeout=przepis.get("timeout_s", 60.0),
     )
-    # v18.23: tu pusta treść jest NISZCZĄCA — `_streszczenie_done` zwija całą
-    # historię (np. sześć tur) do JEDNEGO wpisu o treści streszczenia, więc
-    # odmowa oznaczałaby bezpowrotną utratę kontekstu gry. Podnosimy błąd:
-    # worker GUI ma `except Exception`, po którym gra zostaje nietknięta,
-    # a alarm pamięci wraca przy kolejnej turze.
+    # v18.23: tu pusta treść jest NISZCZĄCA — `_streszczenie_done` zwija
+    # historię do wpisu o treści streszczenia, więc odmowa oznaczałaby
+    # bezpowrotną utratę kontekstu gry. Podnosimy błąd: worker GUI ma
+    # `except Exception`, po którym kolejka tur zostaje nietknięta, a następna
+    # próba rusza po `PRZERWA_PO_BLEDZIE` turach.
     # Urwane streszczenie niszczy tak samo, tylko ciszej: do 19.23 zastępowało
     # historię gry bez komunikatu (limit 800, Sonnet 5.5: 4 próby na 4).
     if stop_reason == "max_tokens" and tekst.strip():

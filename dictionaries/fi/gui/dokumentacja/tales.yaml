@@ -112,10 +112,12 @@ tresc:
 
     🟢 tyhjä (0%) — peli on juuri alkanut, tallennettuja vuoroja ei ole.
     🟢 OK (1–69%) — kaikki on normaalisti, voit jatkaa ilman rajoituksia.
-    ⚠️ varoitus (70–89%) — moottori luo automaattisesti yhteenvedon aiemmista vuoroista taustasäikeessä. Näkyviin tulee viesti „Kontekstin automaattinen tiivistys käynnissä…" — älä lähetä seuraavaa vuoroa ennen kuin tiivistys on valmis. Onnistumisen jälkeen aiemmat vuorot kootaan yhdeksi tiivistelmäksi, puskuri vapautuu ja saat vahvistuksen „{opowiesci.streszczenie_skonczone_tytul}" sekä tiedon tiivistettyjen vuorojen määrästä.
-    🚨 HÄLYTYS (90%+) — automaattinen tiivistys ei vapauttanut puskuria (harvinainen tapaus AI-yhteyskatkon jälkeen). Seuraavan vuoron lähettäminen on estetty. Pakota pelin lopetus komennolla /koniec, lataa peli sitten uudelleen — moottori lataa tallennetun pelitilan ilman viimeisten vuorojen historiaa, ja puskuri on tuore.
+    ⚠️ varoitus (70–89%) — tämän pelin maailman säännöt ovat hyvin pitkät. Voit jatkaa pelaamista, mutta niitä kannattaa lyhentää painikkeella "{opowiesci.btn_zasady_swiata_label}".
+    🚨 HÄLYTYS (90%+) — maailman säännöt ovat vieneet lähes koko ikkunan, ja seuraavan vuoron lähettäminen on estetty. Lyhennä niitä painikkeella "{opowiesci.btn_zasady_swiata_label}" ja lähetä vuoro uudelleen.
 
-    Käytännössä automaattinen vähennysmekanismi on näkymätön — pelaaja ei huomaa, että mitään tapahtuu, koska taustasäie ratkaisee ongelman ennen kuin se ehtii näkyä. Tärkeintä on vain, että et lähetä seuraavaa vuoroa automaattisen tiivistyksen aikana (painike "{opowiesci.btn_wyslij_label}" on silloin harmaana).
+    Vanhemmista vuoroista sinun ei tarvitse huolehtia, sillä sovellus tekee sen puolestasi. Malli muistaa viimeisimmät vuorot lähes sanasta sanaan, ja muutaman vuoron välein (suunnilleen joka viides vuoro) aiemmat tapahtumat kootaan yhdeksi tiivistelmäksi, joka pysyy muistissa pelin loppuun asti. Silloin näkyy tila "{opowiesci.status_streszczanie}", ja painike "{opowiesci.btn_wyslij_label}" on harmaana. Tämä kestää yleensä alle puoli minuuttia; toinen kellonääni tarkoittaa, että voit lähettää seuraavan vuoron. Jokainen tiivistelmä on yksi pieni maksullinen lisäkutsu mallille.
+
+    Jos tiivistäminen epäonnistuu, näet viestin, mutta mitään ei katoa: viimeisin vuoro on tallennettu, voit jatkaa pelaamista, ja sovellus yrittää uudelleen muutaman vuoron kuluttua.
   krok_8_cinematic_warning: |
     ## VAIHE 8: Cinematic Meta Warning — dramaattinen välikohtaus 150. vuoron jälkeen
 
@@ -155,7 +157,7 @@ tresc:
     Syy ja ratkaisu: Tilanne on sama kuin edellisessä ongelmassa — "{opowiesci.btn_wyslij_label}"-painike oli juuri sillä hetkellä hetkellisesti harmaana (automaattinen tiivistys tai Cinematic Warning oli käynnissä taustalla). Normaalisti valintaa napsauttamalla siirto on valmis ja lähtee heti moottorille; kun lähetys on kuitenkin juuri sillä hetkellä estetty, sovellus ei hylkää valintaasi vaan kirjoittaa sen sisällön toimintokenttään ja asettaa kursorin siihen. Sinulla on tällöin kaksi vaihtoehtoa. Ensimmäinen: odota muutama sekunti, kunnes painike vapautuu, ja lähetä valinta sellaisenaan — käsittele sitä siis valmiina luonnoksena (tämä on versiosta 15.1 lähtien oleva oletustoiminta). Toinen: korvaa kentän sisältö kokonaan omalla tekstilläsi — tämä on erityisen hyvä hetki heti Cinematic Meta Warning -viestin jälkeen, kun sen sijaan että napsauttaisit seuraavaa dilemmaa, haluat kirjoittaa selkeän käskyn tarinan ja avointen juonilankojen sulkemiseksi, jos katsot sen aiheelliseksi. Muokkauksen jälkeen napsauta "{opowiesci.btn_wyslij_label}" (tai paina Enter).
 
     Ongelma: Viesti „Mallin muisti ylikuormittunut" estää pelin jatkumisen.
-    Syy ja ratkaisu: Automaattinen tiivistys ei vapauttanut puskuria (esim. AI-palveluntarjoajan hetkellinen kyselyraja). Lopeta peli komennolla /koniec tai sulje sovellus, avaa se sitten uudelleen — moottori lataa tallennetun pelitilan automaattisesti ilman viimeisten vuorojen historiaa.
+    Syy ja ratkaisu: Tämän pelin maailman säännöt ovat niin pitkät, että ne vievät lähes koko mallin konteksti-ikkunan. Avaa ne painikkeella "{opowiesci.btn_zasady_swiata_label}", lyhennä niitä ja lähetä vuoro uudelleen. Pelin lataaminen uudelleen ei auta, koska säännöt tallennetaan pelin mukana.
 
     Ongelma: Valinta-tilassa moottori ei generoinut painikkeita, vaikka odotin niitä.
     Syy ja ratkaisu: Mallin hallusinaatio — vaikka tila 4 on käytössä, LLM palautti tyhjän valintamatriisin. Sovellus piilottaa tällöin tarkoituksella valinta-alueen (sen sijaan että näyttäisi tyhjän paikkamerkin) ja sallii jatkamisen vapaan tekstin avulla. Seuraava vuoro todennäköisesti generoi valinnat oikein.

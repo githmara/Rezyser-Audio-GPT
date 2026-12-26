@@ -95,6 +95,17 @@ def test_ucieta_kwestia_domknieta():
     assert wynik.tekst_odpowiedzi.splitlines()[-1].startswith("[Johanna] ")
 
 
+def test_domkniecie_dluzsze_niz_zdanie_nie_wchodzi_do_pliku():
+    """Od 19.24 limit tokenów ma zapas na myślenie, więc sam długości nie pilnuje."""
+    przepis = pr.zaladuj_przepis("skrypt", "pl")
+    prosi = "Drzwi były zamknięte. Hans szedł do"
+    with _stub("", ("Hans szedł do " + "bardzo dalekiego " * 120 + "domu.", "end_turn")):
+        assert rai._domknij_urwane_zdanie(None, przepis, prosi, 5.0) == (prosi, False)
+    with _stub("", ("Hans szedł do domu.", "end_turn")):
+        assert rai._domknij_urwane_zdanie(None, przepis, prosi, 5.0) == (
+            "Drzwi były zamknięte. Hans szedł do domu.", True)
+
+
 def test_uciety_mowca_wycina_ture_bez_mikrocallu():
     with _stub(_uciety('{"mowca": "Joha')) as w:
         wynik = _generuj()

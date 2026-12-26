@@ -1510,13 +1510,12 @@ opowiesci:
   pamiec_etap_ostrzezenie: "⚠️ viðvörun"
   pamiec_etap_alarm: "🚨 VIÐVÖRUN"
   status_streszczanie: "Sjálfvirk samantekt á samhengi í gangi…"
-  streszczenie_skonczone_tytul: "Minni líkans endurheimt"
-  streszczenie_skonczone_tresc: "Sjálfvirk samantekt á fyrri {liczba_tur} umferðum lokið. Buffert losað — þú getur haldið áfram að spila."
+  err_streszczenie: "Ekki tókst að draga saman minni leiksins. Síðasta umferðin þín er vistuð og ekkert hefur glatast — þú getur haldið áfram að spila. Forritið reynir aftur eftir nokkrar umferðir. Ef þessi skilaboð birtast sífellt aftur gæti líkanið með tímanum gleymt elstu atburðunum; sagan öll er áfram í frásagnarskránni."
   cinematic_warning_dlg_tytul: "📖 Dramatísk innskot — 150. umferð"
   cinematic_warning_dlg_lbl: "Frásagnavélin stöðvar frásögn með sérstakri viðvörun fyrir þig:"
   cinematic_warning_dlg_name: "Reitur með efni Cinematic Meta Warning"
   alarm_blokada_tytul: "Minni líkans ofhlaðið"
-  alarm_blokada_tresc: "Samhengisbuffert er fyllt í {procent}%. Sjálfvirk samantekt losaði ekki pláss. Reyndu að ljúka leiknum og hlaða honum aftur — vélin mun aðeins hlaða stöðu úr game.json skrá, án sögu síðustu umferða."
+  alarm_blokada_tresc: "Samhengi líkansins er {procent}% fullt. Heimsreglur þessa leiks taka nánast allt plássið. Styttu þær með hnappinum til að breyta heimsreglum og sendu umferðina aftur."
 
   # ---- Faza 5: Quick Start preset picker ----------------------------------
   lbl_quick_start: "Fljótleg byrjun:"

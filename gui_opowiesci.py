@@ -11,7 +11,7 @@ Faza 1 wdrożenia v15.0 — szkielet UI z zaślepionymi callbackami. Kolejne faz
                 v17.4: własny folder, koniec współdzielenia z Reżyserem)
               (księga świata ``.md`` usunięta w v17.4 / P6A — była martwym mostem)
     • Faza 4: parser slash-komend (lokalny, bez API), wskaźnik pamięci modelu,
-              auto-streszczenie na 70% okna, ``/visualize`` jako tryb 0/Burza
+              auto-streszczenie co kilka tur, ``/visualize`` jako tryb 0/Burza
               (bez zapisu do plików).
 
 Wzorzec architektoniczny skopiowany z :class:`gui_rezyser.RezyserPanel`:
@@ -873,10 +873,9 @@ class OpowiesciPanel(wx.Panel):
             self._txt_nazwa_gry.SetFocus()
             return
 
-        # Faza 4: alarm pamięci modelu — blokuj wysyłkę dopóki gracz nie
-        # zwolni bufora (zakończy grę / wczyta nową). Auto-streszczenie
-        # próbuje to robić same po `_obsluz_ture`, ale w razie awarii
-        # streszczenia (rate limit, timeout) bufor zostaje pełny.
+        # Faza 4: alarm pamięci modelu — blokuj wysyłkę, dopóki gracz nie
+        # skróci zasad świata. Tylko one potrafią zapełnić okno: kolejka tur
+        # ze streszczeniem to kilka procent (19.24, `oai.dopisz_ture`).
         status_pamieci = oai.oblicz_status_pamieci(
             self._snapshot, self._aktualny_tryb_int(), oai.MODEL_DOMYSLNY,
         )
@@ -1062,17 +1061,14 @@ class OpowiesciPanel(wx.Panel):
         self._txt_ostatnia_tura.SetInsertionPoint(0)
 
         # 2. Aktualizacja snapshotu: nowe `ostatnie_tury` + postacie + stan.
-        # Trzymamy ostatnie 6 par (akcja, narracja_skrót) — Faza 4 dorobi
-        # streszczenie po 70% kontekstu; tu prosty FIFO.
-        nowe_ostatnie = list(self._snapshot.ostatnie_tury)
-        nowe_ostatnie.append({
+        # Kolejkę (streszczenie + tury dosłowne) prowadzi `oai.dopisz_ture`.
+        nowe_ostatnie = oai.dopisz_ture(self._snapshot.ostatnie_tury, {
             "akcja_gracza":  user_input,
             # v15.1: smart-trim na granicy zdania (`.!?`), limit ~1200 zn;
             # stary `[:400]` ucinał w środku słowa i wyglądał nieprofesjonalnie
             # w polu „Ostatnia tura" po wczytaniu gry.
             "narracja_skrot": _skroc_na_granicy_zdania(wynik.narracja),
         })
-        nowe_ostatnie = nowe_ostatnie[-6:]
 
         self._snapshot = oai.SnapshotOpowiesci(
             nazwa_gry=self._snapshot.nazwa_gry,
@@ -1134,13 +1130,15 @@ class OpowiesciPanel(wx.Panel):
             self._spawn_cinematic_warning()
             return   # cinematic warning blokuje resztę post-turn flow
 
-        # 8. Auto-streszczenie po przekroczeniu progu pamięci (70%).
+        # 8. Auto-streszczenie, gdy uzbierało się dość dosłownych tur.
         # Robimy je AFTER Cinematic, żeby nie ucinać kontekstu który
         # cinematic zna jako tło (3 ostatnie tury).
-        status_pamieci = oai.oblicz_status_pamieci(
-            self._snapshot, tryb, oai.MODEL_DOMYSLNY,
-        )
-        if status_pamieci.poziom == oai.POZIOM_OSTRZEZENIE and not self._meta_w_toku:
+        if (
+            oai.trzeba_streszczac(self._snapshot.ostatnie_tury)
+            and self._projekt is not None
+            and self._snapshot.numer_tury >= self._projekt.streszczenie_od_tury
+            and not self._meta_w_toku
+        ):
             self._spawn_streszczenie()
 
     def _zsynchronizuj_projekt_z_wynikiem(
@@ -1305,7 +1303,7 @@ class OpowiesciPanel(wx.Panel):
             msg = t("opowiesci.err_timeout")
         elif isinstance(exc, cl.BladKontekstuLLM):
             # v18.13: okno kontekstowe modelu przepełnione. W Opowieściach
-            # auto-streszczenie trzyma payload w ryzach przy 128k, ale gracz na
+            # auto-streszczenie trzyma kolejkę tur w ryzach, ale gracz na
             # własnym endpoincie `openai_compat` z modelem 32k trafi tu realnie.
             msg = t("opowiesci.err_kontekst")
         else:
@@ -2490,23 +2488,21 @@ class OpowiesciPanel(wx.Panel):
         self._lbl_pamiec_status.SetForegroundColour(wx.Colour(r, g, b))
 
     # ==================================================================
-    # FAZA 4 — Auto-streszczenie po przekroczeniu PROG_OSTRZEZENIE
+    # FAZA 4 — Auto-streszczenie po `oai.TURY_DO_STRESZCZENIA` turach
     # ==================================================================
     def _spawn_streszczenie(self) -> None:
-        """Spawn wątku tła z LLM-streszczeniem `ostatnie_tury`."""
+        """Spawn wątku tła z LLM-streszczeniem starszych `ostatnie_tury`."""
         self._meta_w_toku = True
         self._btn_wyslij.Disable()  # blokada: race condition na ostatnie_tury
         self._lbl_pamiec_status.SetValue(t("opowiesci.status_streszczanie"))
 
-        snapshot_kopia = self._snapshot
-        liczba_tur = len(snapshot_kopia.ostatnie_tury)
         threading.Thread(
             target=self._streszczenie_worker,
-            args=(snapshot_kopia, liczba_tur),
+            args=(self._snapshot,),
             daemon=True,
         ).start()
 
-    def _streszczenie_worker(self, snapshot: oai.SnapshotOpowiesci, liczba_tur: int) -> None:
+    def _streszczenie_worker(self, snapshot: oai.SnapshotOpowiesci) -> None:
         """LLM streszcza ostatnie tury — blokujący wątek tła."""
         try:
             streszczenie = oai.streszczaj_kontekst(
@@ -2515,20 +2511,19 @@ class OpowiesciPanel(wx.Panel):
         except Exception as exc:  # noqa: BLE001
             wx.CallAfter(self._streszczenie_blad, exc)
             return
-        wx.CallAfter(self._streszczenie_done, streszczenie, liczba_tur)
+        wx.CallAfter(self._streszczenie_done, streszczenie)
 
-    def _streszczenie_done(self, streszczenie: str, liczba_tur: int) -> None:
-        """Po sukcesie streszczenia: zwiń `ostatnie_tury` do jednego elementu."""
-        # Zwijamy pełną historię w jeden wpis-streszczenie. LLM w kolejnej
-        # turze dostanie 1 element zamiast 6, ale ten 1 zawiera cały
-        # backstory — kontekst zachowany, bufor zwolniony.
+    def _streszczenie_done(self, streszczenie: str) -> None:
+        """Po sukcesie: starsze tury → jeden wpis, ostatnia zostaje dosłownie.
+
+        Bez okna: od 19.24 to rutyna co kilka tur, a okno odrywałoby od czytania
+        sceny. Sygnałem jest drugi dzwonek i odblokowany przycisk Wyślij.
+        """
         self._snapshot = oai.SnapshotOpowiesci(
             nazwa_gry=self._snapshot.nazwa_gry,
             numer_tury=self._snapshot.numer_tury,
-            ostatnie_tury=[{
-                "akcja_gracza":   oai.AKCJA_STRESZCZENIE,
-                "narracja_skrot": streszczenie,
-            }],
+            ostatnie_tury=oai.zwin_kolejke(
+                self._snapshot.ostatnie_tury, streszczenie),
             postacie_aktywne=self._snapshot.postacie_aktywne,
             stan_poprzedni=self._snapshot.stan_poprzedni,
             seed_swiata=self._snapshot.seed_swiata,
@@ -2548,31 +2543,24 @@ class OpowiesciPanel(wx.Panel):
         self._meta_w_toku = False
         self._btn_wyslij.Enable()
         self._aktualizuj_pamiec_modelu()
-        wx.MessageBox(
-            t("opowiesci.streszczenie_skonczone_tresc", liczba_tur=liczba_tur),
-            t("opowiesci.streszczenie_skonczone_tytul"),
-            wx.OK | wx.ICON_INFORMATION, self,
-        )
+        wx.Bell()
 
     def _streszczenie_blad(self, exc: Exception) -> None:
-        """Streszczenie nie powiodło się — gra może iść dalej, ale alarm zostanie.
+        """Streszczenie nie powiodło się: tury zostają, następna próba później.
 
-        v18.23: typowane błędy generacji AI mapujemy na `klucz_i18n` (jak
-        :meth:`_obsluz_blad`) i logujemy diagnostykę. Wcześniej leciał tu goły
-        `str(exc)`, czyli ANGIELSKA treść techniczna prosto do dialogu —
-        w panelu, którego cała reszta jest natywna w 9 językach. Kluczowe od
-        v18.23, bo `streszczaj_kontekst` może teraz podnieść
-        :class:`bledy_ai.BladOdrzuceniaAI` (odmowa modelu), a to komunikat,
-        który gracz realnie zobaczy.
+        Jeden własny komunikat na każdą przyczynę: gracz nie uruchamiał
+        streszczenia, więc „skróć kontekst i spróbuj ponownie" (treść błędów
+        TURY) sugerowało mu utratę sceny i ruch, którego nie ma. Techniczna
+        przyczyna idzie do `error_log.txt`.
         """
         self._meta_w_toku = False
+        if self._projekt is not None:
+            self._projekt.streszczenie_od_tury = (
+                self._snapshot.numer_tury + oai.PRZERWA_PO_BLEDZIE)
         self._btn_wyslij.Enable()
         self._aktualizuj_pamiec_modelu()
-        if isinstance(exc, BladGeneracjiAI):
-            bledy_ai.zapisz_diagnostyke(exc, "opowiesci")
-            self._wyswietl_blad_ai(t(f"opowiesci.{exc.klucz_i18n}"))
-            return
-        self._wyswietl_blad_ai(str(exc))
+        bledy_ai.zapisz_diagnostyke(exc, "opowiesci")
+        self._wyswietl_blad_ai(t("opowiesci.err_streszczenie"))
 
     # ==================================================================
     # FAZA 4 — Cinematic Meta Warning po 150 turze

@@ -49,9 +49,6 @@
   "fi/manual.yaml/krok_5_tryb_szyfrant": [
     "bliski:valitse vääristysalgoritmi≈valitse vääristävä algoritmi"
   ],
-  "fi/tales.yaml/krok_7_pamiec_modelu": [
-    "bliski:kontekstin automaattinen tiivistys käynnissä≈kontekstin automaattinen tiivistäminen käynnissä"
-  ],
   "fi/tales.yaml/najczestsze_problemy": [
     "bliski:kontekstin automaattinen tiivistys käynnissä≈kontekstin automaattinen tiivistäminen käynnissä",
     "bliski:mallin muisti ylikuormittunut≈mallin muisti ylikuormitettu"
@@ -77,10 +74,6 @@
     "bliski:ný leikur≈nýr leikur",
     "bliski:opnaðu frásögnarskrá≈opna frásagnarskrá",
     "bliski:opnaðu frásögnarskrá≈opna frásagnarskrá"
-  ],
-  "is/tales.yaml/krok_7_pamiec_modelu": [
-    "bliski:minni líkansins endurheimt≈minni líkans endurheimt",
-    "bliski:sjálfvirk samantekt samhengis í gangi≈sjálfvirk samantekt á samhengi í gangi"
   ],
   "is/tales.yaml/najczestsze_problemy": [
     "bliski:engin api-lykill≈enginn api lykill",

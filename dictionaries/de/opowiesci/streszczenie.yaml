@@ -1,13 +1,11 @@
 # -----------------------------------------------------------------------------
-#  ZUSAMMENFASSUNG — automatische Komprimierung von `ostatnie_tury`
-#  nachdem die Speicherschwelle des Modells (PROG_OSTRZEZENIE = 70% von
-#  128k Token ≈ 89,6k) überschritten wurde. Das Ergebnis ersetzt die
-#  gesamte Zughistorie durch einen einzigen Eintrag der Form
-#  `{"akcja_gracza": "(Zusammenfassung vorheriger Züge)",
-#  "narracja_skrot": <Ergebnis>}`. Die GUI startet das in einem
-#  Hintergrundthread NACH einem erfolgreichen Zug und blockiert
-#  `_btn_wyslij` bis zur Fertigstellung (Race-Condition-Wache
-#  `_meta_w_toku=True`).
+#  ZUSAMMENFASSUNG — Langzeitgedächtnis des Spiels. Läuft alle paar Züge, sobald
+#  `TURY_DO_STRESZCZENIA` wörtliche Züge vorliegen (opowiesci_ai.py). Das
+#  Ergebnis ersetzt die vorherige Zusammenfassung und die älteren Züge durch
+#  einen Eintrag `{"akcja_gracza": "(Zusammenfassung vorheriger Züge)",
+#  "narracja_skrot": <Ergebnis>}`; der letzte Zug bleibt wörtlich erhalten. Die
+#  GUI erledigt das in einem Hintergrundthread NACH einem erfolgreichen Zug und
+#  sperrt währenddessen `_btn_wyslij` (`_meta_w_toku=True`).
 # -----------------------------------------------------------------------------
 id: streszczenie
 etykieta: "Automatische Kontextzusammenfassung"
@@ -19,12 +17,12 @@ kolejnosc: 60
 # (nicht kreativ).
 model: claude-sonnet-5-6
 temperatura: 0.3
-max_tokens: 2000
+max_tokens: 3000
 timeout_s: 60.0
 
 # --- Systemprompt ---
 prompt_systemowy: |
-  Du bist ein Erzählassistent. Du erhältst eine Liste der letzten Züge einer interaktiven Geschichte (Spieler-Aktion + verdichtete Erzählung pro Zug). Generiere ein Kondensat von 200-400 Wörtern, das Folgendes abdeckt: zentrale Handlungsereignisse, Entscheidungen des Spielers und deren Konsequenzen, wichtige in der Erzählung auftauchende Figuren, besuchte Orte, ungelöste Fäden. Schreibe in der dritten Person, neutral, wie eine Romanzusammenfassung — dies ist KEIN Spielzug, der Spieler liest dies nicht als Erzählung, aber der Erzählmotor nutzt es als Langzeitgedächtnis.
+  Du bist ein Erzählassistent. Du erhältst eine Liste der letzten Züge einer interaktiven Geschichte (Spieler-Aktion + verdichtete Erzählung pro Zug). Generiere ein Kondensat von 250-500 Wörtern, das Folgendes abdeckt: zentrale Handlungsereignisse, Entscheidungen des Spielers und deren Konsequenzen, wichtige in der Erzählung auftauchende Figuren, besuchte Orte, ungelöste Fäden. Schreibe in der dritten Person, neutral, wie eine Romanzusammenfassung — dies ist KEIN Spielzug, der Spieler liest dies nicht als Erzählung, aber der Erzählmotor nutzt es als Langzeitgedächtnis. Ist der erste Eintrag der Liste eine Zusammenfassung früherer Züge, verbinde sie mit den neuen Zügen zu einem Ganzen: Behalte ihre Fakten, Namen, Orte und ungelösten Fäden bei und kürze nur Details, die für die weitere Handlung keine Rolle spielen.
 
 # --- role=user message wrappers (lifted out of opowiesci_ai.py, v17.9) ---
 instrukcja_payload: "Die Liste der zusammenzufassenden Züge steht unten."

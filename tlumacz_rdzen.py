@@ -570,6 +570,7 @@ def wywolaj_llm(
         try:
             resp = klient.sdk.messages.create(**kwargs)
             klient.udane = True
+            cl.zbierz_myslenie_anthropic(klient, resp)
             if (getattr(resp, "stop_reason", None) == cl.STOP_SCHEMAT
                     and not schemat_ponowiony):
                 schemat_ponowiony = True
@@ -594,9 +595,6 @@ def wywolaj_llm(
         surowa = "".join(
             b.text for b in resp.content if getattr(b, "type", None) == "text"
         )
-        cl._zbierz_myslenie(klient, "\n\n".join(
-            getattr(b, "thinking", "") or "" for b in resp.content
-            if getattr(b, "type", None) == "thinking"))
     else:
         # OpenRouter (zapas albo konfiguracja bez klucza Anthropic). Ten sam
         # schemat jako strict `json_schema`; `core_llm` schodzi do `json_object`,

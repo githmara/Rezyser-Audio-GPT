@@ -1508,13 +1508,12 @@ opowiesci:
   pamiec_etap_ostrzezenie: "⚠️ varoitus"
   pamiec_etap_alarm: "🚨 HÄLYTYS"
   status_streszczanie: "Kontekstin automaattinen tiivistäminen käynnissä…"
-  streszczenie_skonczone_tytul: "Mallin muisti palautettu"
-  streszczenie_skonczone_tresc: "Edellisten {liczba_tur} vuoron automaattinen tiivistäminen valmis. Puskuri vapautettu — voit jatkaa pelaamista."
+  err_streszczenie: "Pelin muistia ei voitu tiivistää. Viimeisin vuorosi on tallennettu eikä mitään ole kadonnut — voit jatkaa pelaamista. Sovellus yrittää uudelleen muutaman vuoron kuluttua. Jos tämä viesti toistuu jatkuvasti, malli saattaa ajan mittaan unohtaa vanhimmat tapahtumat; koko tarina säilyy kerrontatiedostossa."
   cinematic_warning_dlg_tytul: "📖 Dramaattinen tauko — 150. vuoro"
   cinematic_warning_dlg_lbl: "Kerrontamoottori keskeyttää kerronnan erityisellä varoituksella sinulle:"
   cinematic_warning_dlg_name: "Cinematic Meta Warning -sisällön kenttä"
   alarm_blokada_tytul: "Mallin muisti ylikuormitettu"
-  alarm_blokada_tresc: "Kontekstipuskuri on täynnä {procent}%. Automaattinen tiivistäminen ei vapauttanut tilaa. Yritä lopettaa peli ja ladata se uudelleen — moottori lataa vain tilan game.json-tiedostosta ilman viimeisten vuorojen historiaa."
+  alarm_blokada_tresc: "Mallin kontekstista on käytössä {procent}%. Lähes kaiken tilan vievät tämän pelin maailman säännöt. Lyhennä niitä maailman sääntöjen muokkauspainikkeella ja lähetä vuoro uudelleen."
 
   # ---- Faza 5: Quick Start preset picker ----------------------------------
   lbl_quick_start: "Pika-aloitus:"
