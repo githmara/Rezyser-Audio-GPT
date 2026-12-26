@@ -590,6 +590,8 @@ rezyser:
   blad_wstawiania_sceny: "Erreur d'insertion de la scène :\n{tresc_bledu}"
   prolog_tytul: "Prologue inséré"
   prolog_tresc: "En-tête inséré : Prologue.\n\nCommencez à écrire le contenu du prologue."
+  prolog_plik_istnieje_tytul: "Ce projet contient déjà du texte"
+  prolog_plik_istnieje_tresc: "Le fichier du projet portant ce nom contient déjà du texte. Un prologue commence une nouvelle histoire : rien n'a donc été inséré et le fichier n'a pas été modifié.\n\nChargez ce projet ou saisissez un autre nom."
   epilog_tytul: "Épilogue inséré"
   epilog_tresc: |-
     En-tête inséré : Épilogue.
@@ -663,7 +665,7 @@ rezyser:
   sr_blad_tresc: "Échec de la génération de la version pour lecteurs d'écran :\n{tresc_bledu}"
   err_dlugosc: La réponse du modèle a été coupée avant qu'il ne puisse la terminer (limite de longueur dépassée). Raccourcissez le contexte — par exemple, le Livre du Monde ou l'instruction — et réessayez.
   btn_przeladuj_label: '&Recharger le projet depuis le disque'
-  btn_przeladuj_tooltip: "Recharge TOUT le projet depuis le disque après vos modifications manuelles dans le fichier de narration (skrypty/<nom>.txt) — recalcule les compteurs de Chapitres/Actes/Scènes, met à jour le Livre du Monde, le mode et les options de Brainstorming, et synchronise la mémoire de travail. Une courte histoire est chargée en entier ; pour une longue, il vous sera demandé à partir de quel en-tête la mémoire de travail de l'IA doit commencer (le reste est représenté par un Résumé). ATTENTION : cela écrase le contenu des champs avec la version du disque — enregistrez d'abord les modifications non sauvegardées."
+  btn_przeladuj_tooltip: "Recharge TOUT le projet depuis le disque après vos modifications manuelles dans le fichier de narration (skrypty/<nom>.txt) — recalcule les compteurs de Chapitres/Actes/Scènes, met à jour le Livre du Monde, le mode et les options de Brainstorming, et synchronise la mémoire de travail. Une courte histoire est chargée en entier ; pour une longue, la fin est conservée et, si l'application ne sait pas jusqu'où va le Résumé, il vous sera demandé à partir de quel en-tête la mémoire de travail de l'IA doit commencer (le reste est représenté par un Résumé). ATTENTION : cela écrase le contenu des champs avec la version du disque — enregistrez d'abord les modifications non sauvegardées."
   przeladuj_ostrzezenie_tytul: Recharger le projet depuis le disque ?
   przeladuj_ostrzezenie_tresc: "Le rechargement remplacera le contenu actuel (Livre du Monde, Mémoire à Long Terme, narration, compteurs de structure) par la version enregistrée sur le disque. Les modifications non sauvegardées dans les champs seront perdues.\n\nContinuer ?"
   przeladuj_tytul: Projet rechargé depuis le disque

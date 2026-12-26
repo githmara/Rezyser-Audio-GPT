@@ -590,6 +590,8 @@ rezyser:
   blad_wstawiania_sceny: "Villa við innsetningu senu:\n{tresc_bledu}"
   prolog_tytul: "Prolog sett inn"
   prolog_tresc: "Innslegið fyrirsögn: Prolog.\n\nByrjaðu að skrifa efni prologs."
+  prolog_plik_istnieje_tytul: "Þetta verkefni inniheldur þegar texta"
+  prolog_plik_istnieje_tresc: "Verkefnisskráin með þessu nafni inniheldur þegar texta. Prolog hefur nýja sögu, svo ekkert var sett inn og skráin er óbreytt.\n\nHladdu þessu verkefni eða sláðu inn annað nafn."
   epilog_tytul: "Epilog sett inn"
   epilog_tresc: |-
     Innslegið fyrirsögn: Epilog.
@@ -665,7 +667,7 @@ rezyser:
   sr_blad_tresc: "Ekki tókst að búa til útgáfu fyrir skjálesara:\n{tresc_bledu}"
   err_dlugosc: Svar líkansins var skorið af áður en það náði að ljúka því (lengdarmörk voru brotin). Styttu samhengi — t.d. Heimsbókina eða leiðbeiningarnar — og reyndu aftur.
   btn_przeladuj_label: '&Endurhlaða verkefni af diski'
-  btn_przeladuj_tooltip: 'Hleður ÖLLU verkefninu aftur af diski eftir handvirkar breytingar þínar á frásagnarskránni (skrypty/<nafn>.txt) — endurreiknar teljara Kafla/Þátta/Sena, lyftir Heimsbók, hami og Hugstorm-valkostum og samstillir vinnuminni. Stutta sögu hleður hún í heild sinni; fyrir langa spyr hún frá hvaða fyrirsögn vinnuminni AI á að byrja (afgangurinn er táknaður með Samantekt). VARÚÐ: skrifar yfir innihald reita með útgáfu af diski — vistaðu óvistaðar breytingar fyrst.'
+  btn_przeladuj_tooltip: 'Hleður ÖLLU verkefninu aftur af diski eftir handvirkar breytingar þínar á frásagnarskránni (skrypty/<nafn>.txt) — endurreiknar teljara Kafla/Þátta/Sena, lyftir Heimsbók, hami og Hugstorm-valkostum og samstillir vinnuminni. Stutta sögu hleður hún í heild sinni; af langri sögu heldur hún lokahlutanum, og ef ekki er vitað hve langt Samantektin nær spyr hún frá hvaða fyrirsögn vinnuminni AI á að byrja (afgangurinn er táknaður með Samantekt). VARÚÐ: skrifar yfir innihald reita með útgáfu af diski — vistaðu óvistaðar breytingar fyrst.'
   przeladuj_ostrzezenie_tytul: Endurhlaða verkefni af diski?
   przeladuj_ostrzezenie_tresc: "Endurhleðsla mun skipta út núverandi innihaldi (Heimsbók, Langtímaminni, frásögn, uppbyggingarteljara) með útgáfu sem er vistuð á diski. Óvistaðar breytingar í reitum munu tapast.\n\nHalda áfram?"
   przeladuj_tytul: Verkefni endurhlaðið af diski

@@ -265,7 +265,7 @@ def _podziel_na_bloki(tekst: str, max_tokenow: int = 2_500,
     encoder = ct.kodowanie_dla_modelu(model)
 
     def tokeny(fragment: str) -> int:
-        return len(encoder.encode(fragment))
+        return len(encoder.encode(fragment, disallowed_special=()))
 
     akapity = tekst.split("\n")
     bloki: list[str] = []

@@ -590,6 +590,8 @@ rezyser:
   blad_wstawiania_sceny: "Error al insertar la escena:\n{tresc_bledu}"
   prolog_tytul: "Prólogo insertado"
   prolog_tresc: "Encabezado insertado: Prólogo.\n\nComienza a escribir el contenido del prólogo."
+  prolog_plik_istnieje_tytul: "Este proyecto ya tiene texto"
+  prolog_plik_istnieje_tresc: "El archivo del proyecto con este nombre ya contiene texto. Un prólogo empieza una historia nueva, así que no se ha insertado nada y el archivo no ha cambiado.\n\nCarga este proyecto o escribe otro nombre."
   epilog_tytul: "Epílogo insertado"
   epilog_tresc: |-
     Encabezado insertado: Epílogo.
@@ -665,7 +667,7 @@ rezyser:
   sr_blad_tresc: "No se pudo generar la versión para lectores de pantalla:\n{tresc_bledu}"
   err_dlugosc: La respuesta del modelo fue cortada antes de que pudiera completarla (se excedió el límite de longitud). Acorta el contexto — por ejemplo, el Libro del Mundo o la instrucción — e intenta de nuevo.
   btn_przeladuj_label: '&Recargar proyecto desde el disco'
-  btn_przeladuj_tooltip: 'Carga TODO el proyecto nuevamente desde el disco después de tus cambios manuales en el archivo de narración (skrypty/<nombre>.txt) — recalcula los contadores de Capítulos/Actos/Escenas, levanta el Libro del Mundo, el modo y las opciones de Lluvia de Ideas y sincroniza la memoria de trabajo. La historia corta se carga por completo; para una larga, preguntará desde qué encabezado debe comenzar la memoria de trabajo de la IA (el resto se representa como Resumen). ATENCIÓN: sobrescribe el contenido de los campos con la versión del disco — guarda primero los cambios no guardados.'
+  btn_przeladuj_tooltip: 'Carga TODO el proyecto nuevamente desde el disco después de tus cambios manuales en el archivo de narración (skrypty/<nombre>.txt) — recalcula los contadores de Capítulos/Actos/Escenas, levanta el Libro del Mundo, el modo y las opciones de Lluvia de Ideas y sincroniza la memoria de trabajo. La historia corta se carga por completo; de una larga conserva el final y, si no sabe hasta dónde llega el Resumen, preguntará desde qué encabezado debe comenzar la memoria de trabajo de la IA (el resto se representa como Resumen). ATENCIÓN: sobrescribe el contenido de los campos con la versión del disco — guarda primero los cambios no guardados.'
   przeladuj_ostrzezenie_tytul: ¿Recargar el proyecto desde el disco?
   przeladuj_ostrzezenie_tresc: "La recarga reemplazará el contenido actual (Libro del Mundo, Memoria a Largo Plazo, narración, contadores de estructura) con la versión guardada en el disco. Los cambios no guardados en los campos se perderán.\n\n¿Continuar?"
   przeladuj_tytul: Proyecto recargado desde el disco

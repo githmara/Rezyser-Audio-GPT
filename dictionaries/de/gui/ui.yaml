@@ -590,6 +590,8 @@ rezyser:
   blad_wstawiania_sceny: "Fehler beim Einfügen der Szene:\n{tresc_bledu}"
   prolog_tytul: "Prolog eingefügt"
   prolog_tresc: "Überschrift eingefügt: Prolog.\n\nBeginnen Sie mit dem Schreiben des Prologinhalts."
+  prolog_plik_istnieje_tytul: "Dieses Projekt enthält bereits Text"
+  prolog_plik_istnieje_tresc: "Die Projektdatei mit diesem Namen enthält bereits Text. Ein Prolog beginnt eine neue Geschichte, daher wurde nichts eingefügt und die Datei blieb unverändert.\n\nLaden Sie dieses Projekt oder geben Sie einen anderen Namen ein."
   epilog_tytul: "Epilog eingefügt"
   epilog_tresc: |-
     Überschrift eingefügt: Epilog.
@@ -665,7 +667,7 @@ rezyser:
   sr_blad_tresc: "Version für Screenreader konnte nicht generiert werden:\n{tresc_bledu}"
   err_dlugosc: Die Antwort des Modells wurde abgeschnitten, bevor es sie abschließen konnte (Längenlimit überschritten). Kürzen Sie den Kontext — z.B. das Buch der Welt oder die Anleitung — und versuchen Sie es erneut.
   btn_przeladuj_label: '&Projekt von der Festplatte neu laden'
-  btn_przeladuj_tooltip: 'Lädt das gesamte Projekt erneut von der Festplatte, nachdem Sie manuelle Änderungen an der Erzählungsdatei (skrypty/<name>.txt) vorgenommen haben — berechnet die Zähler für Kapitel/Akte/Szenen neu, hebt das Weltbuch, den Modus und die Brainstorming-Optionen an und synchronisiert den Arbeitsspeicher. Eine kurze Geschichte wird vollständig geladen; bei einer langen wird gefragt, ab welcher Überschrift der Arbeitsspeicher der KI starten soll (der Rest wird durch die Zusammenfassung dargestellt). ACHTUNG: überschreibt den Inhalt der Felder mit der Version von der Festplatte — speichern Sie zuerst ungespeicherte Änderungen.'
+  btn_przeladuj_tooltip: 'Lädt das gesamte Projekt erneut von der Festplatte, nachdem Sie manuelle Änderungen an der Erzählungsdatei (skrypty/<name>.txt) vorgenommen haben — berechnet die Zähler für Kapitel/Akte/Szenen neu, hebt das Weltbuch, den Modus und die Brainstorming-Optionen an und synchronisiert den Arbeitsspeicher. Eine kurze Geschichte wird vollständig geladen; bei einer langen bleibt der Schluss erhalten, und wenn nicht bekannt ist, wie weit die Zusammenfassung reicht, wird gefragt, ab welcher Überschrift der Arbeitsspeicher der KI starten soll (der Rest wird durch die Zusammenfassung dargestellt). ACHTUNG: überschreibt den Inhalt der Felder mit der Version von der Festplatte — speichern Sie zuerst ungespeicherte Änderungen.'
   przeladuj_ostrzezenie_tytul: Projekt von der Festplatte neu laden?
   przeladuj_ostrzezenie_tresc: "Das Neuladen ersetzt den aktuellen Inhalt (Weltbuch, Langzeitspeicher, Erzählung, Strukturzähler) mit der auf der Festplatte gespeicherten Version. Ungespeicherte Änderungen in den Feldern gehen verloren.\n\nFortfahren?"
   przeladuj_tytul: Projekt von der Festplatte neu geladen

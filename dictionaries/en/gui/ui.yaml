@@ -670,6 +670,8 @@ rezyser:
   blad_wstawiania_sceny: "Scene insertion error:\n{tresc_bledu}"
   prolog_tytul: "Prologue inserted"
   prolog_tresc: "Header inserted: Prologue.\n\nStart writing the content of the prologue."
+  prolog_plik_istnieje_tytul: "This project already has text"
+  prolog_plik_istnieje_tresc: "The project file with this name already contains text. A prologue starts a new story, so nothing was inserted and the file has not been changed.\n\nLoad this project or enter a different name."
   epilog_tytul: "Epilogue inserted"
   epilog_tresc: |-
     Header inserted: Epilogue.
@@ -778,7 +780,7 @@ rezyser:
   punkt_odniesienia_koncowka_tresc: "The AI's working memory holds the end of the narrative word for word ({liczba_znakow} characters). Earlier events are represented by the Long-Term Memory (left untouched)."
   err_dlugosc: The model's response was cut off before it could be completed (length limit exceeded). Shorten the context — e.g., the World Book or instruction — and try again.
   btn_przeladuj_label: '&Reload project from disk'
-  btn_przeladuj_tooltip: 'Reloads the ENTIRE project from disk after your manual changes in the narration file (skrypty/<name>.txt) — recalculates Chapter/Act/Scene counters, raises the World Book, mode and Brainstorm options, and synchronizes working memory. Loads a short story in full; for a long one, it will ask from which header the AI working memory should start (the rest is represented by the Summary). WARNING: overwrites field contents with the version from disk — save unsaved changes first.'
+  btn_przeladuj_tooltip: 'Reloads the ENTIRE project from disk after your manual changes in the narration file (skrypty/<name>.txt) — recalculates Chapter/Act/Scene counters, raises the World Book, mode and Brainstorm options, and synchronizes working memory. Loads a short story in full; for a long one, it keeps the end, and if it does not know how far the Summary reaches, it will ask from which header the AI working memory should start (the rest is represented by the Summary). WARNING: overwrites field contents with the version from disk — save unsaved changes first.'
   przeladuj_ostrzezenie_tytul: Reload project from disk?
   przeladuj_ostrzezenie_tresc: "Reloading will replace the current content (World Book, Long-term Memory, narration, structure counters) with the version saved on disk. Unsaved changes in fields will be lost.\n\nContinue?"
   przeladuj_tytul: Project reloaded from disk

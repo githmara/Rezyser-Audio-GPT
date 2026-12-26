@@ -590,6 +590,8 @@ rezyser:
   blad_wstawiania_sceny: "Kohtauksen lisäämisvirhe:\n{tresc_bledu}"
   prolog_tytul: "Prologi lisätty"
   prolog_tresc: "Lisätty otsikko: Prologi.\n\nAloita prologin sisällön kirjoittaminen."
+  prolog_plik_istnieje_tytul: "Projektissa on jo tekstiä"
+  prolog_plik_istnieje_tresc: "Tämännimisessä projektitiedostossa on jo tekstiä. Prologi aloittaa uuden tarinan, joten mitään ei lisätty eikä tiedostoa muutettu.\n\nLataa tämä projekti tai kirjoita toinen nimi."
   epilog_tytul: "Epilogi lisätty"
   epilog_tresc: |-
     Lisätty otsikko: Epilogi.
@@ -663,7 +665,7 @@ rezyser:
   sr_blad_tresc: "Näytönlukijan version luominen epäonnistui:\n{tresc_bledu}"
   err_dlugosc: Mallin vastaus katkaistiin ennen kuin se ehti lopettaa sen (pituusraja ylitetty). Lyhennä kontekstia — esim. Maailmankirjaa tai ohjetta — ja yritä uudelleen.
   btn_przeladuj_label: '&Lataa projekti uudelleen levyltä'
-  btn_przeladuj_tooltip: 'Lataa KOKO projekti uudelleen levyltä manuaalisten muutostesi jälkeen kertomustiedostossa (skrypty/<nimi>.txt) — laskee luvut Luvuista/Näytöksistä/Kohtauksista, nostaa Maailmankirjan, tilan ja Aivoriihen asetukset sekä synkronoi työmuistin. Lyhyt tarina ladataan kokonaisuudessaan; pitkässä kysytään, mistä otsikosta AI:n työmuisti alkaa (loput edustaa Yhteenveto). HUOMIO: korvaa kenttien sisällön levyn versiolla — tallenna ensin tallentamattomat muutokset.'
+  btn_przeladuj_tooltip: 'Lataa KOKO projekti uudelleen levyltä manuaalisten muutostesi jälkeen kertomustiedostossa (skrypty/<nimi>.txt) — laskee luvut Luvuista/Näytöksistä/Kohtauksista, nostaa Maailmankirjan, tilan ja Aivoriihen asetukset sekä synkronoi työmuistin. Lyhyt tarina ladataan kokonaisuudessaan; pitkästä säilytetään loppuosa, ja jos ei tiedetä, mihin asti Yhteenveto ulottuu, kysytään, mistä otsikosta AI:n työmuisti alkaa (loput edustaa Yhteenveto). HUOMIO: korvaa kenttien sisällön levyn versiolla — tallenna ensin tallentamattomat muutokset.'
   przeladuj_ostrzezenie_tytul: Ladataanko projekti uudelleen levyltä?
   przeladuj_ostrzezenie_tresc: "Uudelleenlataus korvaa nykyisen sisällön (Maailmankirja, Pysyvä Muisti, kertomus, rakenteen laskurit) levylle tallennetulla versiolla. Tallentamattomat muutokset kentissä menetetään.\n\nJatketaanko?"
   przeladuj_tytul: Projekti ladattu uudelleen levyltä

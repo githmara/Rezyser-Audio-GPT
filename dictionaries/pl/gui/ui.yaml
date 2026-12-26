@@ -446,7 +446,7 @@ rezyser:
   # Burza + rekoncyliacja) po ręcznej edycji skrypty/<nazwa>.txt. Zastąpił
   # częściowy „Odśwież z dysku" z v15.5 (eliminacja desyncu liczników/meta).
   btn_przeladuj_label:   "&Przeładuj projekt z dysku"
-  btn_przeladuj_tooltip: "Wczytuje CAŁY projekt na nowo z dysku po Twoich ręcznych zmianach w pliku narracji (skrypty/<nazwa>.txt) — przelicza liczniki Rozdziałów/Aktów/Scen, podnosi Księgę Świata, tryb i opcje Burzy oraz synchronizuje pamięć roboczą. Krótką historię wczytuje w całości; przy długiej zapyta, od którego nagłówka ma startować pamięć robocza AI (resztę reprezentuje Streszczenie). UWAGA: nadpisuje zawartość pól wersją z dysku — zapisz najpierw niezapisane zmiany."
+  btn_przeladuj_tooltip: "Wczytuje CAŁY projekt na nowo z dysku po Twoich ręcznych zmianach w pliku narracji (skrypty/<nazwa>.txt) — przelicza liczniki Rozdziałów/Aktów/Scen, podnosi Księgę Świata, tryb i opcje Burzy oraz synchronizuje pamięć roboczą. Krótką historię wczytuje w całości; przy długiej zostawia końcówkę, a gdy nie wie, dokąd sięga Streszczenie, zapyta, od którego nagłówka ma startować pamięć robocza AI (resztę reprezentuje Streszczenie). UWAGA: nadpisuje zawartość pól wersją z dysku — zapisz najpierw niezapisane zmiany."
   przeladuj_ostrzezenie_tytul: "Przeładować projekt z dysku?"
   przeladuj_ostrzezenie_tresc: "Przeładowanie zastąpi bieżącą zawartość (Księga Świata, Pamięć Długotrwała, narracja, liczniki struktury) wersją zapisaną na dysku. Niezapisane zmiany w polach zostaną utracone.\n\nKontynuować?"
   przeladuj_tytul:             "Projekt przeładowany z dysku"
@@ -823,6 +823,8 @@ rezyser:
   blad_wstawiania_sceny: "Błąd wstawiania sceny:\n{tresc_bledu}"
   prolog_tytul:          "Prolog wstawiony"
   prolog_tresc:          "Wstawiono nagłówek: Prolog.\n\nRozpocznij pisanie treści prologu."
+  prolog_plik_istnieje_tytul: "Ten projekt ma już tekst"
+  prolog_plik_istnieje_tresc: "W pliku projektu o tej nazwie jest już zapisany tekst. Prolog rozpoczyna nową historię, więc nic nie wstawiono i plik pozostał bez zmian.\n\nWczytaj ten projekt albo wpisz inną nazwę."
   epilog_tytul:          "Epilog wstawiony"
   epilog_tresc: |-
     Wstawiono nagłówek: Epilog.

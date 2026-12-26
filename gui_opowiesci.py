@@ -852,6 +852,19 @@ class OpowiesciPanel(wx.Panel):
             self._obsluz_komende(user_text)
             return
 
+        # Druga linia obrony za wyłączonym przyciskiem: tura wysłana w trakcie
+        # streszczania zniknęłaby z kolejki po jego powrocie (audyt 19.24).
+        if self._meta_w_toku or (
+            self._worker_thread and self._worker_thread.is_alive()
+        ):
+            wx.MessageBox(
+                t("rezyser.tytuly_zajety_tresc"),
+                t("rezyser.tytuly_zajety_tytul"),
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
+            return
+
         if not self._api_dostepne:
             wx.MessageBox(
                 t("opowiesci.brak_api_tresc"),

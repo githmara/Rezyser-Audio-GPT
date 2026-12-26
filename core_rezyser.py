@@ -494,14 +494,72 @@ def _ma_istotna_tresc(tekst: str, offset_naglowka: int) -> bool:
     return niebiale >= MIN_TRESC_PO_NAGLOWKU
 
 
+# Próbki końca streszczonego tekstu (19.24): odległość od końca w znakach.
+# Kilka, bo reżyser typowo wycina właśnie ostatnie linijki sceny.
+ODSTEPY_PROBEK = (0, 500, 2000, 8000, 30000)
+DLUGOSC_PROBKI = 200
+
+
+def _probki_konca(content: str) -> list[list[Any]]:
+    """``[[pozycja_konca, tekst], …]`` od najpóźniejszej — do meta streszczenia."""
+    koniec = len(content.rstrip())
+    return [
+        [koniec - odstep, content[koniec - odstep - DLUGOSC_PROBKI:koniec - odstep]]
+        for odstep in ODSTEPY_PROBEK if koniec - odstep >= DLUGOSC_PROBKI
+    ]
+
+
+def koniec_objetego(content: str, meta: dict[str, Any] | None) -> int | None:
+    """Pozycja w DZISIEJSZYM pliku, do której na pewno sięga streszczenie.
+
+    Sama długość z chwili streszczenia kłamie, gdy reżyser skrócił początek,
+    a ciąg nagłówków, gdy usunął rozdział i przenumerował resztę: jedno
+    i drugie przesuwało punkt odniesienia w głąb NOWEJ fabuły. Tekst próbki
+    wędruje razem z fabułą. Wcześniejsza próbka = najwyżej więcej tekstu.
+    """
+    probki = meta.get("probki_konca") if meta else None
+    if not isinstance(probki, list):
+        return None
+    for probka in probki:
+        if not (isinstance(probka, list) and len(probka) == 2
+                and isinstance(probka[0], int) and isinstance(probka[1], str)
+                and probka[1].strip()):
+            continue
+        tekst = probka[1]
+        trafienia = content.count(tekst)
+        if trafienia == 1:
+            return content.index(tekst) + len(tekst)
+        if trafienia > 1:
+            # Powtarzalny tekst niczego nie dowodzi — rozstrzygają nagłówki.
+            return None
+    return None
+
+
+def _napisana_od_zera(stara: str, nowa: str) -> bool:
+    """Czy ręczny zapis Pamięci to nowy tekst, a nie poprawka starego.
+
+    Porównujemy trójki słów względem KRÓTSZEGO tekstu, więc skrót i dopisek
+    pozostają poprawką. Pomyłka kosztuje najwyżej streszczenie całości.
+    """
+    def trojki(tekst: str) -> set[tuple[str, ...]]:
+        slowa = re.findall(r"\w+", tekst.casefold())
+        return set(zip(slowa, slowa[1:], slowa[2:]))
+
+    a, b = trojki(stara), trojki(nowa)
+    if not a or not b:
+        return not set(stara.casefold().split()) & set(nowa.casefold().split())
+    return len(a & b) < 0.3 * min(len(a), len(b))
+
+
 def offset_anchora(content: str, meta: dict[str, Any] | None) -> int | None:
     """Offset nagłówka, do którego sięgało poprzednie streszczenie (19.24).
 
     Sam tekst nagłówka nie wystarcza: sceny numerują się od nowa w każdym
     akcie, więc „Scena 5" bywa w pliku kilka razy. Do 19.23 braliśmy OSTATNIE
     wystąpienie, czyli scenę dopisaną już PO streszczeniu, i wszystko pomiędzy
-    przepadało bez komunikatu (zmierzone: 94% nowej fabuły). Rozstrzyga ciąg
-    wszystkich nagłówków aż do markera (``naglowki_do_markera``).
+    przepadało bez komunikatu (zmierzone: 94% nowej fabuły). Rozstrzyga tekst
+    z końca streszczonej części (:func:`koniec_objetego`), a gdy reżyser go
+    zmienił — ciąg nagłówków aż do markera (``naglowki_do_markera``).
 
     Pliki sprzed 19.24 nie mają tego ciągu, mają długość narracji z chwili
     streszczenia; marker był wtedy ostatnim nagłówkiem przed tym miejscem.
@@ -512,6 +570,10 @@ def offset_anchora(content: str, meta: dict[str, Any] | None) -> int | None:
     if not anchor:
         return None
     naglowki = _znajdz_naglowki(content)
+    koniec = koniec_objetego(content, meta)
+    if koniec is not None:
+        objete = [offset for offset, _txt in naglowki if offset < koniec]
+        return objete[-1] if objete else None
     trafienia = [offset for offset, txt in naglowki if txt == anchor]
     if not trafienia:
         return None
@@ -586,7 +648,7 @@ def poczatek_ogona(
     """
     try:
         encoder = ct.kodowanie_dla_modelu(model)
-        tokeny = encoder.encode(tekst)
+        tokeny = encoder.encode(tekst, disallowed_special=())
         if len(tokeny) <= limit_tokenow:
             return 0
         start = len(tekst) - len(encoder.decode(tokeny[-limit_tokenow:]))
@@ -1542,9 +1604,13 @@ class ProjektRezysera:
         meta = None if pamiec_odrzucona else self._wczytaj_streszczenie_meta()
         objete_do = offset_anchora(content, meta)
         if meta and not meta.get("marker_naglowek_tekst"):
-            # Proza bez nagłówków: znamy tylko długość z chwili streszczenia.
+            # Proza bez nagłówków. Meta sprzed próbek zna tylko długość.
+            objete_do = koniec_objetego(content, meta)
             dlugosc = meta.get("dlugosc_full_story_przy_streszczeniu")
-            if isinstance(dlugosc, int) and 0 < dlugosc <= len(content):
+            probki = meta.get("probki_konca")
+            if (objete_do is None
+                    and isinstance(dlugosc, int) and 0 < dlugosc <= len(content)
+                    and (not probki or content[:dlugosc].rstrip().endswith(probki[0][1]))):
                 objete_do = dlugosc
 
         if objete_do is not None:
@@ -1841,6 +1907,7 @@ class ProjektRezysera:
             "marker_naglowek_tekst": naglowki[-1] if naglowki else "",
             "naglowki_do_markera": naglowki,
             "dlugosc_full_story_przy_streszczeniu": len(content),
+            "probki_konca": _probki_konca(content),
         }
         sciezka = self._sciezka_streszczenie_meta(cel, sufiks)
         os.makedirs(os.path.dirname(sciezka), exist_ok=True)
@@ -1912,7 +1979,13 @@ class ProjektRezysera:
         skrypty = os.path.join(self.app_dir, SKRYPTY_DIR)
         os.makedirs(skrypty, exist_ok=True)
         sciezka = self._sciezka_streszczenia(cel, suf)
-        byla_pamiec = os.path.exists(sciezka) and os.path.getsize(sciezka) > 0
+        poprzednia = ""
+        if content is None and os.path.exists(sciezka):
+            try:
+                with open(sciezka, "r", encoding="utf-8") as fh:
+                    poprzednia = fh.read()
+            except (OSError, ValueError):
+                poprzednia = ""
         with open(sciezka, "w", encoding="utf-8") as fh:
             fh.write(tresc)
         # Stan w RAM synchronizujemy TYLKO gdy zapis dotyczy otwartego projektu —
@@ -1928,8 +2001,9 @@ class ProjektRezysera:
         try:
             if content is not None:
                 self._zapisz_streszczenie_meta(content, nazwa=cel, sufiks=suf)
-            elif not byla_pamiec:
-                # Osierocona meta po skasowanym pliku nie opisuje nowego tekstu.
+            elif _napisana_od_zera(poprzednia, tresc):
+                # Stara meta (także osierocona po skasowanym pliku) nie opisuje
+                # nowego tekstu: nie wiadomo, dokąd sięga.
                 os.remove(self._sciezka_streszczenie_meta(cel, suf))
         except OSError:
             pass
@@ -2223,13 +2297,20 @@ class ProjektRezysera:
         self.dopisz_do_pliku_historii(do_zapisu)
 
     def wstaw_prolog(self, *, naglowek: str = "Prolog") -> str:
-        """Wstawia nagłówek prologu na początek historii (nadpisując plik)."""
+        """Wstawia nagłówek prologu na początek nowej historii.
+
+        Raises:
+            FileExistsError: plik projektu zawiera już tekst.
+        """
         self._wymagaj_nazwy()
-        # Tryb "w" – Prolog zaczyna historię od zera. Gdyby plik zawierał
-        # resztki z poprzedniej sesji (test zmian, zepsuty zapis), byłyby
-        # teraz niszczone. Tak samo robił oryginalny kod w gui_rezyser.
-        # GUI dopuszcza Prolog TYLKO przy pustej historii (`prolog_on`), więc
-        # zerowanie pamięci nie może tu zgubić cudzej treści.
+        # GUI dopuszcza Prolog przy pustej historii W PAMIĘCI, a wpisana nazwa
+        # niewczytanego projektu też ją daje. Do 19.23 kasowało to bez pytania
+        # całą powieść z dysku.
+        sciezka = os.path.join(self.app_dir, SKRYPTY_DIR, f"{self.nazwa_pliku}.txt")
+        if os.path.exists(sciezka):
+            with open(sciezka, "r", encoding="utf-8", errors="replace") as fh:
+                if fh.read().strip():
+                    raise FileExistsError(sciezka)
         self.full_story = ""
         self.dopisz_do_pliku_historii("", mode="w")
         self._doklej_blok(naglowek)

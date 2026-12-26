@@ -164,5 +164,8 @@ def policz_tokeny_chat(tresci: list[str], model: str) -> int:
         return suma
     suma = NAGLOWEK_RESPONSE
     for tresc in tresci:
-        suma += NAGLOWEK_CHAT_PER_MSG + len(encoder.encode(tresc))
+        # `disallowed_special=()`: napis w rodzaju <|endoftext|> w tekście
+        # użytkownika to zwykłe znaki, a domyślnie tiktoken rzuca na nim błąd.
+        suma += NAGLOWEK_CHAT_PER_MSG + len(
+            encoder.encode(tresc, disallowed_special=()))
     return suma

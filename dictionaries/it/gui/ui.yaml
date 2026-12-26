@@ -590,6 +590,8 @@ rezyser:
   blad_wstawiania_sceny: "Errore di inserimento della scena:\n{tresc_bledu}"
   prolog_tytul: "Prologo inserito"
   prolog_tresc: "Inserito intestazione: Prologo.\n\nInizia a scrivere il contenuto del prologo."
+  prolog_plik_istnieje_tytul: "Questo progetto contiene già del testo"
+  prolog_plik_istnieje_tresc: "Il file del progetto con questo nome contiene già del testo. Un prologo inizia una nuova storia, quindi non è stato inserito nulla e il file non è stato modificato.\n\nCarica questo progetto o inserisci un altro nome."
   epilog_tytul: "Epilogo inserito"
   epilog_tresc: |-
     Inserito intestazione: Epilogo.
@@ -665,7 +667,7 @@ rezyser:
   sr_blad_tresc: "Impossibile generare la versione per lettori di schermo:\n{tresc_bledu}"
   err_dlugosc: La risposta del modello è stata troncata prima che potesse completarla (superato il limite di lunghezza). Accorcia il contesto — ad esempio, il Libro del Mondo o le istruzioni — e riprova.
   btn_przeladuj_label: '&Ricarica progetto dal disco'
-  btn_przeladuj_tooltip: "Ricarica l'intero progetto dal disco dopo le tue modifiche manuali al file di narrazione (skrypty/<nome>.txt) — ricalcola i contatori di Capitoli/Atti/Scene, aggiorna il Libro del Mondo, la modalità e le opzioni Brainstorming e sincronizza la memoria di lavoro. Una storia breve viene caricata completamente; per una lunga, chiederà da quale intestazione iniziare la memoria di lavoro AI (il resto è rappresentato dal Sommario). ATTENZIONE: sovrascrive il contenuto dei campi con la versione dal disco — salva prima le modifiche non salvate."
+  btn_przeladuj_tooltip: "Ricarica l'intero progetto dal disco dopo le tue modifiche manuali al file di narrazione (skrypty/<nome>.txt) — ricalcola i contatori di Capitoli/Atti/Scene, aggiorna il Libro del Mondo, la modalità e le opzioni Brainstorming e sincronizza la memoria di lavoro. Una storia breve viene caricata completamente; di una lunga conserva la parte finale e, se non sa fin dove arriva il Sommario, chiederà da quale intestazione iniziare la memoria di lavoro AI (il resto è rappresentato dal Sommario). ATTENZIONE: sovrascrive il contenuto dei campi con la versione dal disco — salva prima le modifiche non salvate."
   przeladuj_ostrzezenie_tytul: Ricaricare il progetto dal disco?
   przeladuj_ostrzezenie_tresc: "Il ricaricamento sostituirà il contenuto corrente (Libro del Mondo, Memoria a Lungo Termine, narrazione, contatori di struttura) con la versione salvata sul disco. Le modifiche non salvate nei campi andranno perse.\n\nContinuare?"
   przeladuj_tytul: Progetto ricaricato dal disco

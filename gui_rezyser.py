@@ -1584,7 +1584,24 @@ class RezyserPanel(wx.Panel):
     # ------------------------------------------------------------------
     # Wczytywanie historii z pliku
     # ------------------------------------------------------------------
+    def _odmow_gdy_worker_zyje(self) -> bool:
+        """True (z komunikatem), gdy trwa zapytanie do AI.
+
+        Podmiana projektu w tym czasie dokleiłaby odpowiedź dla starego projektu
+        do pamięci nowego. ``Enable`` przycisku to za mało (audyt 19.24).
+        """
+        if not (self._worker_thread and self._worker_thread.is_alive()):
+            return False
+        wx.MessageBox(
+            t("rezyser.tytuly_zajety_tresc"),
+            t("rezyser.tytuly_zajety_tytul"),
+            wx.OK | wx.ICON_INFORMATION, self,
+        )
+        return True
+
     def _on_load(self, _event: wx.Event) -> None:
+        if self._odmow_gdy_worker_zyje():
+            return
         # Dwie ścieżki UX:
         # • pole nazwy puste → otwieramy dialog wyboru projektu (A11y —
         #   niewidomy gracz nie musi pamiętać i przepisywać nazwy pliku);
@@ -1934,6 +1951,8 @@ class RezyserPanel(wx.Panel):
     # Twardy Reset
     # ------------------------------------------------------------------
     def _on_hard_reset(self, _event: wx.Event) -> None:
+        if self._odmow_gdy_worker_zyje():
+            return
         odp = wx.MessageBox(
             t("rezyser.hard_reset_pytanie"),
             t("rezyser.hard_reset_pytanie_tytul"),
@@ -2761,6 +2780,15 @@ class RezyserPanel(wx.Panel):
         try:
             self._projekt.wstaw_prolog(
                 naglowek=t("rezyser.naglowek_prolog", jezyk_override=kod))
+        except FileExistsError:
+            wx.MessageBox(
+                t("rezyser.prolog_plik_istnieje_tresc"),
+                t("rezyser.prolog_plik_istnieje_tytul"),
+                wx.OK | wx.ICON_WARNING,
+                self,
+            )
+            self._txt_file_name.SetFocus()
+            return
         except Exception as exc:  # noqa: BLE001
             wx.MessageBox(
                 t("rezyser.blad_wstawiania_prolog", tresc_bledu=str(exc)),

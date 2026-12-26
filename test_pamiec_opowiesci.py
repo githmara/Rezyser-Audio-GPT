@@ -171,6 +171,21 @@ def test_ostatnia_tura_nie_idzie_do_streszczenia(monkeypatch):
     assert payload["ostatnie_tury"] == [glowa, _wpis(8)]
 
 
+@pytest.mark.parametrize("meta, worker", [(True, False), (False, True)])
+def test_wysylka_w_trakcie_streszczania_odmawia(monkeypatch, meta, worker):
+    """Tura wysłana w tym czasie znikała z kolejki po powrocie streszczenia."""
+    okna = []
+    monkeypatch.setattr(go.wx, "MessageBox", lambda tresc, *a, **k: okna.append(tresc))
+    monkeypatch.setattr(go.threading, "Thread", lambda **k: pytest.fail("drugi wątek"))
+    p = MagicMock()
+    p._txt_akcja.GetValue.return_value = "Idę dalej"
+    p._meta_w_toku = meta
+    p._worker_thread.is_alive.return_value = worker
+    go.OpowiesciPanel._on_wyslij(p, None)
+    assert okna == [go.t("rezyser.tytuly_zajety_tresc")]
+    p._txt_akcja.SetValue.assert_not_called()
+
+
 # --- 5. przepisy ---------------------------------------------------------------------------
 def test_jest_dziewiec_paczek():
     assert len(PACZKI) >= 9

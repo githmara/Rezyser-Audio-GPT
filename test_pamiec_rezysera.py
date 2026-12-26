@@ -335,6 +335,113 @@ def test_bez_internetu_ogon_liczy_sie_w_znakach(monkeypatch):
     assert 0 < len(ogon) <= 1000 * ct.ZNAKI_NA_TOKEN and ogon.startswith("Bohater")
 
 
+# --- 5b. Audyt przed wydaniem 19.24 ---------------------------------------------
+
+def _numerowane(od: int, do: int) -> str:
+    return "".join(f"<{i}> Zdanie numer {i}: bohater idzie dalej przez miasto.\n\n"
+                   for i in range(od, do))
+
+
+def _rozdzialy(*zakresy) -> str:
+    return "".join(f"Rozdział {n}\n\n{_numerowane(a, b)}"
+                   for n, (a, b) in enumerate(zakresy, 1))
+
+
+def test_skrocony_poczatek_prozy_nie_robi_luki(dysk):
+    """Długość z chwili streszczenia wskazywała w głąb nowej fabuły."""
+    projekt = _projekt(dysk, _numerowane(0, 5000))
+    projekt.zapisz_streszczenie("PAMIĘĆ", content=_numerowane(0, 5000))
+    projekt, _w = _wczytany(dysk, _numerowane(2500, 9000),
+                            wybor_markera=lambda *_: pytest.fail("pozycja jest pewna"))
+    assert "<5000> " in projekt.full_story
+
+
+def test_wyciete_ostatnie_linijki_nie_robia_luki(dysk):
+    """Podręcznik każe reżyserowi usuwać końcówkę: działa wcześniejsza próbka."""
+    projekt = _projekt(dysk, _numerowane(0, 5000))
+    projekt.zapisz_streszczenie("PAMIĘĆ", content=_numerowane(0, 5000))
+    calosc = _numerowane(0, 4995) + _numerowane(6000, 9000)
+    projekt, _w = _wczytany(dysk, calosc)
+    assert "<6000> " in projekt.full_story
+
+
+def test_przepisana_proza_nie_udaje_pewnosci(dysk):
+    """Żadna próbka nie pasuje: sama długość nie wystarcza, user ma dostać komunikat."""
+    projekt = _projekt(dysk, _numerowane(0, 5000))
+    projekt.zapisz_streszczenie("PAMIĘĆ", content=_numerowane(0, 5000))
+    _p, wynik = _wczytany(dysk, _numerowane(20000, 27000), wybor_markera=lambda *_: None)
+    assert wynik.rekoncyliacja.interaktywny
+
+
+def test_usuniety_rozdzial_i_przenumerowanie(dysk):
+    """Ciąg nagłówków dalej się zgadza, ale „Rozdział 7" to dawny ósmy."""
+    stare = _rozdzialy(*[(i * 100, i * 100 + 100) for i in range(6)], (600, 650))
+    projekt = _projekt(dysk, stare)
+    projekt.zapisz_streszczenie("PAMIĘĆ", content=stare)
+    nowe = _rozdzialy(*[(i * 100, i * 100 + 100) for i in (0, 1, 3, 4, 5)],
+                      (600, 700), (700, 800), (800, 900))
+    _p, fragment, naglowek = projekt.wejscie_pamieci_dlugotrwalej(nowe)
+    assert naglowek == "Rozdział 6" and "<650> " in fragment and "<599> " not in fragment
+
+
+@pytest.mark.parametrize("nowa, zostaje", [
+    ("Anna mieszka w Helsinkach i szuka siostry od trzech lat.", True),
+    ("Anna mieszka w Helsinkach i szuka brata.", True),
+    ("Klimat ma być mroczny, a dialogi krótkie i oschłe.", False),
+])
+def test_pamiec_napisana_od_zera_traci_kotwice(dysk, nowa, zostaje):
+    projekt = _projekt(dysk, _akty(1, 4))
+    projekt.zapisz_streszczenie(
+        "Anna mieszka w Helsinkach i szuka siostry od dwóch lat.", content=_akty(1, 4))
+    projekt.zapisz_streszczenie(nowa)
+    assert _meta(dysk).exists() is zostaje
+
+
+@pytest.mark.parametrize("probki", ["x", [1, [2], [None, "a"], [5, 7], [3, " "]], [], None])
+def test_uszkodzone_probki_nie_wywracaja(probki):
+    assert cr.koniec_objetego("Rozdział 1\n\ntekst", {"probki_konca": probki}) is None
+
+
+def test_prolog_nie_kasuje_niewczytanej_powiesci(dysk, monkeypatch):
+    okna = []
+    monkeypatch.setattr(gr.wx, "MessageBox", lambda tresc, *a, **k: okna.append(tresc))
+    projekt = _projekt(dysk, _akty(1, 3))
+    panel = _panel(projekt)
+    gr.RezyserPanel._on_wstaw_prolog(panel, None)
+    assert (dysk / "skrypty" / "p.txt").read_text(encoding="utf-8") == _akty(1, 3)
+    assert okna == [gr.t("rezyser.prolog_plik_istnieje_tresc")]
+    panel._po_wstawieniu_struktury.assert_not_called()
+
+
+@pytest.mark.parametrize("zastane", [None, "", "\n\n  \n"])
+def test_prolog_dziala_w_nowym_i_pustym_projekcie(dysk, zastane):
+    projekt = _projekt(dysk, zastane or "")
+    if zastane is None:
+        (dysk / "skrypty" / "p.txt").unlink()
+    projekt.wstaw_prolog()
+    assert (dysk / "skrypty" / "p.txt").read_text(encoding="utf-8").strip() == "Prolog"
+
+
+@pytest.mark.parametrize("handler", ["_on_load", "_on_hard_reset"])
+def test_podmiana_projektu_czeka_na_odpowiedz_ai(monkeypatch, handler):
+    okna = []
+    monkeypatch.setattr(gr.wx, "MessageBox",
+                        lambda tresc, *a, **k: okna.append(tresc) or gr.wx.YES)
+    panel = _panel(MagicMock())
+    panel._worker_thread = MagicMock(**{"is_alive.return_value": True})
+    panel._odmow_gdy_worker_zyje = gr.RezyserPanel._odmow_gdy_worker_zyje.__get__(panel)
+    getattr(gr.RezyserPanel, handler)(panel, None)
+    assert okna == [gr.t("rezyser.tytuly_zajety_tresc")]
+    panel._projekt.twardy_reset.assert_not_called()
+    panel._projekt.wczytaj.assert_not_called()
+
+
+def test_znacznik_modelu_w_tekscie_to_zwykle_znaki():
+    tekst = "Napis <|endoftext|> na murze. " * 50
+    assert ct.policz_tokeny_chat([tekst], ct.MODEL_DOMYSLNY_REZYSER) > 100
+    assert cr.poczatek_ogona(tekst, 50) > 0
+
+
 # --- 6. Dziewięć paczek ---------------------------------------------------------
 
 POLA = {
@@ -344,6 +451,8 @@ POLA = {
     "ksiega_za_dluga_tytul": set(),
     "ksiega_za_dluga_tresc": {"procent", "limit"},
     "pamiec_ucieta_tresc": set(),
+    "prolog_plik_istnieje_tytul": set(),
+    "prolog_plik_istnieje_tresc": set(),
     "punkt_odniesienia_koncowka_tresc": {"liczba_znakow"},
 }
 
