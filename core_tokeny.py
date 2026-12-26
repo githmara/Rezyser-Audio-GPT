@@ -137,7 +137,7 @@ NAGLOWEK_RESPONSE     = 2
 # przepływów, które od niego zależą (sufiks alarmu Burzy, rekoncyliacja przy
 # wczytaniu projektu, bramka ALARM Opowieści). GUI sygnalizuje degradację
 # przez `tokenizer_dostepny()`.
-_ZNAKI_NA_TOKEN = 4
+ZNAKI_NA_TOKEN = 4
 
 
 def policz_tokeny_chat(tresci: list[str], model: str) -> int:
@@ -153,14 +153,14 @@ def policz_tokeny_chat(tresci: list[str], model: str) -> int:
     Returns:
         Liczbę tokenów inputu (bez output / max_tokens — to liczy OpenAI
         osobno). Przy braku tabel BPE (offline) — przybliżenie znakowe
-        (``_ZNAKI_NA_TOKEN``), nigdy wyjątek.
+        (``ZNAKI_NA_TOKEN``), nigdy wyjątek.
     """
     try:
         encoder = kodowanie_dla_modelu(model)
     except BladTokenizeraOffline:
         suma = NAGLOWEK_RESPONSE
         for tresc in tresci:
-            suma += NAGLOWEK_CHAT_PER_MSG + max(1, len(tresc) // _ZNAKI_NA_TOKEN)
+            suma += NAGLOWEK_CHAT_PER_MSG + max(1, len(tresc) // ZNAKI_NA_TOKEN)
         return suma
     suma = NAGLOWEK_RESPONSE
     for tresc in tresci:

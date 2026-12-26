@@ -685,7 +685,13 @@ rezyser:
   pamiec_status_czysta: 🟢 Muisti on tyhjä. Kone on valmis uuteen tarinaan.
   pamiec_status_ok: '🟢 Muistin käyttö: {tokeny} / {maks} tokenia. Turvallinen puskuri.'
   pamiec_status_ostrzezenie: '⚠️ VAROITUSTILA: Käytetty {tokeny} / {maks} tokenia. Muisti alkaa täyttyä – pian on tarpeen luoda yhteenveto (Pysyvä Muisti-painike jälkituotanto-osiossa).'
-  pamiec_status_alarm: '🚨 KRIITTINEN YLIKUORMITUS: Käytetty {tokeny} / {maks} tokenia. Sovellus tallentaa Pysyvän Muistin automaattisesti seuraavan onnistuneen lähetyksen jälkeen; vapauttaaksesi työmuistia, lataa projekti sen jälkeen uudelleen levyltä.'
+  pamiec_status_alarm: "🚨 KRIITTINEN YLIKUORMITUS: Käytetty {tokeny} / {maks} tokenia. Sovellus tallentaa Pysyvän Muistin automaattisesti seuraavan onnistuneen lähetyksen jälkeen ja vapauttaa työmuistin heti."
+  pamiec_status_bez_streszczenia: "⚠️ Käytetty {tokeny} / {maks} tokenia. Juonen tiivistäminen ei vapauta tässä tilaa."
+  pamiec_status_ksiega: "Maailmankirja vie {procent}% mallin muistista, ja se lähetetään joka vuorolla. Lyhennä sitä, jotta juonelle jää enemmän tilaa."
+  ksiega_za_dluga_tytul: "Maailmankirja on liian pitkä"
+  ksiega_za_dluga_tresc: "Maailmankirja vie {procent}% mallin muistista, ja se lähetetään kokonaisuudessaan joka vuorolla. Lyhennä se alle {limit}%:iin ja lähetä uudelleen. Ohjeesi on yhä kentässä."
+  pamiec_ucieta_tresc: "Tiivistelmä ei mahtunut pituusrajaan ja katkesi ennen loppua, joten sitä ei tallennettu. Aiempi Pysyvä Muisti on ennallaan. Suorita työkalu uudelleen tai kasvata työkalun YAML-tiedoston arvoa `max_tokens_wyjscia`."
+  punkt_odniesienia_koncowka_tresc: "Tekoälyn työmuistissa on kertomuksen loppuosa sanasta sanaan ({liczba_znakow} merkkiä). Aiempia tapahtumia edustaa Pysyvä Muisti (jäi koskemattomaksi)."
   tytuly_postep: 'Otsikointi: {naglowek} ({step}/{total})…'
   tytuly_blad_brak_struktury: Rakennetunnisteita (Johdanto / Luku N / Epilogi) ei löytynyt tiedostosta. Lisää lukujen leikkaukset ennen otsikointia.
   kod_jezyka_rozjazd_tytul: Kielikoodi ei vastaa sisältöä
@@ -712,12 +718,12 @@ rezyser:
   postprod_dlg_lbl: 'Työkalun tulos — kopioi (Ctrl+A, Ctrl+C) tai sulje:'
   postprod_dlg_zapisano: 'Tulos tallennettiin tiedostoon {plik} (kansio skrypty). Esikatselu alla:'
   postprod_dlg_name: Jälkituotannon tuloskenttä
-  err_kontekst: Mallille lähetetty aineisto ei mahtunut sen konteksti-ikkunaan. Tallenna Pysyvä Muisti (tiivistelmä lyhentää seuraavien kutsujen kontekstia), jaa projekti pienempiin tiedostoihin tai valitse malli, jolla on suurempi konteksti-ikkuna — Claude-malleilla tila on tässä suurin.
+  err_kontekst: Mallille lähetetty aineisto ei mahtunut sen konteksti-ikkunaan. Tallenna Pysyvä Muisti (tiivistelmä lyhentää seuraavien kutsujen kontekstia), jaa projekti pienempiin tiedostoihin tai valitse malli, jolla on suurempi konteksti-ikkuna — Claude-malleilla tila on tässä suurin. Jos Maailmankirja on pitkä, lyhennä myös sitä.
   postprod_kontekst_tytul: Suuri projekti — tarkista mallin konteksti-ikkuna
   postprod_kontekst_tresc: "Työkalulle lähetetty aineisto sisältää noin {tokeny} tokenia, mikä ylittää {limit} tokenin rajan — tämän mukaan sovellus mittaa muistin käyttöä.\n\nClaude-malleilla konteksti-ikkuna on tätä laskuria huomattavasti suurempi, joten kutsu todennäköisesti onnistuu. Jos kuitenkin käytät omaa AI-palveluntarjoajaa, jonka konteksti-ikkuna on pienempi, malli hylkää pyynnön — ja siitä huolimatta maksat yrityksestä.\n\nHaluatko silti käynnistää työkalun?"
   pamiec_auto_start: Mallin muisti lähes täynnä — tallennetaan Pysyvää Muistia…
   pamiec_auto_zapisana_tytul: Pysyvä Muisti tallennettu automaattisesti
-  pamiec_auto_zapisana_tresc: "Mallin muisti ylitti hälytysrajan, joten sovellus laati automaattisesti projektin {nazwa_projektu} yhteenvedon ja tallensi sen nimellä {plik}.\n\nYhteenveto näkyy kentässä ”Pysyvä Muisti” — voit vapaasti muokata sitä ja tallentaa uudelleen.\n\nPelkkä tallennus ei vielä vähennä muistin käyttöä: mittari laskee vasta, kun projekti ladataan uudelleen levyltä, sillä tällöin sovellus korvaa koko historian yhteenvedolla ja kertomuksen loppuosalla. Siihen asti automatiikka ei toistu enää itsestään — seuraavan yhteenvedon voit tilata jälkituotanto-osion painikkeesta."
+  pamiec_auto_zapisana_tresc: "Mallin muisti ylitti hälytysrajan, joten sovellus laati automaattisesti projektin {nazwa_projektu} yhteenvedon ja tallensi sen nimellä {plik}.\n\nYhteenveto näkyy kentässä ”Pysyvä Muisti” — voit vapaasti muokata sitä ja tallentaa uudelleen.\n\nTyömuisti vapautettiin heti: siihen jäi juonen loppuosa sanasta sanaan, ja aiempia tapahtumia edustaa yhteenveto. Kerrontatiedosto jäi koskemattomaksi."
   ostrzezenie_skrypt_domknieto: Mallin vastaus saavutti pituusrajan ja katkesi kesken viimeisen repliikin. Kaikki täydelliset repliikit tallennettiin, ja kesken jäänyt repliikki päätettiin automaattisesti yhdellä lauseella. Kohtaus ei kuitenkaan välttämättä saavuttanut tavoitettaan — tarkista loppuosa ja lähetä tarvittaessa lyhyt jatko-ohje.
   ostrzezenie_skrypt_wycieto: Mallin vastaus saavutti pituusrajan ja katkesi kesken viimeisen repliikin, jota ei voitu pelastaa, joten se jätettiin pois. Kaikki täydelliset repliikit tallennettiin. Kohtaus ei kuitenkaan välttämättä saavuttanut tavoitettaan — tarkista loppuosa ja lähetä tarvittaessa lyhyt jatko-ohje.
   ostrzezenie_skrypt_limit: Mallin vastaus saavutti pituusrajan. Kaikki täydelliset repliikit tallennettiin, mutta kohtaus ei ehkä edennyt aiottuun loppuun asti — tarkista lopetus ja lähetä tarvittaessa lyhyt jatko-ohje.

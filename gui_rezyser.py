@@ -1907,6 +1907,11 @@ class RezyserPanel(wx.Panel):
                 naglowek=rek.naglowek_uzyty or "",
                 liczba_znakow=rek.liczba_znakow,
             )
+        elif not rek.interaktywny:
+            tresc = t(
+                "rezyser.punkt_odniesienia_koncowka_tresc",
+                liczba_znakow=rek.liczba_znakow,
+            )
         elif rek.sekcja_przekroczyla_limit:
             # K3: wybrany akt/rozdział sam za długi — JEDEN szczery komunikat
             # ujawniający fallback zamiast bombardowania kolejnymi dialogami.
@@ -2252,6 +2257,21 @@ class RezyserPanel(wx.Panel):
             self._txt_ksiega_swiata.SetFocus()
             return
 
+        # 19.24: Księga leci w całości w każdej turze i streszczenie jej nie
+        # skróci. Blokada PRZED czyszczeniem Instrukcji — szkic zostaje w polu.
+        udzial = cr.udzial_ksiegi(world_context)
+        if udzial >= cr.PROG_KSIEGI_BLOKADA:
+            wx.MessageBox(
+                t("rezyser.ksiega_za_dluga_tresc",
+                  procent=int(udzial * 100),
+                  limit=int(cr.PROG_KSIEGI_BLOKADA * 100)),
+                t("rezyser.ksiega_za_dluga_tytul"),
+                wx.OK | wx.ICON_WARNING,
+                self,
+            )
+            self._txt_ksiega_swiata.SetFocus()
+            return
+
         # 19.8: dopasowanie w `przepisy_rezysera.prosi_o_streszczenie` (obie
         # strony małymi literami — de `Zusammenfassung` nie trafiało nigdy).
         if tryb_zapisu and pr.prosi_o_streszczenie(przepis, user_text):
@@ -2382,13 +2402,17 @@ class RezyserPanel(wx.Panel):
         status = self._projekt.status_pamieci_modelu()
         r, g, b = self._KOLORY_POZIOMOW.get(status.poziom, (0, 0, 0))
         self._gauge_kontekst.SetValue(status.procent)
+        # 19.24: Księga od 25% okna dostaje własną radę, na każdym poziomie.
+        rada = ""
+        if status.tokeny_ksiegi >= cr.OKNO_KONTEKSTU_MAX * cr.PROG_KSIEGI_OSTRZEZENIE:
+            rada = " " + t("rezyser.pamiec_status_ksiega", procent=status.procent_ksiegi)
         # v18.10: brak tabel BPE (offline + pusty cache) → pomiar zdegradowany
         # do heurystyki znakowej w core_tokeny; user musi wiedzieć, że wartości
         # są przybliżone i że przyczyną jest brak Internetu.
         if not ct.tokenizer_dostepny():
             self._lbl_kontekst_status.SetValue(
                 t("rezyser.pamiec_status_offline",
-                  tokeny=status.tokeny, maks=cr.OKNO_KONTEKSTU_MAX)
+                  tokeny=status.tokeny, maks=cr.OKNO_KONTEKSTU_MAX) + rada
             )
             self._lbl_kontekst_status.SetForegroundColour(wx.Colour(180, 100, 0))
             return
@@ -2400,8 +2424,12 @@ class RezyserPanel(wx.Panel):
             cr.POZIOM_OSTRZEZENIE: "rezyser.pamiec_status_ostrzezenie",
             cr.POZIOM_ALARM:       "rezyser.pamiec_status_alarm",
         }.get(status.poziom, "rezyser.pamiec_status_ok")
+        if (status.poziom in (cr.POZIOM_OSTRZEZENIE, cr.POZIOM_ALARM)
+                and not status.streszczenie_pomoze):
+            # Nie obiecuj streszczenia, które nie zwolni miejsca.
+            klucz = "rezyser.pamiec_status_bez_streszczenia"
         self._lbl_kontekst_status.SetValue(
-            t(klucz, tokeny=status.tokeny, maks=cr.OKNO_KONTEKSTU_MAX)
+            t(klucz, tokeny=status.tokeny, maks=cr.OKNO_KONTEKSTU_MAX) + rada
         )
         self._lbl_kontekst_status.SetForegroundColour(wx.Colour(r, g, b))
 
@@ -3520,6 +3548,10 @@ class RezyserPanel(wx.Panel):
             wx.CallAfter(
                 self._on_postprod_error,
                 wynik.blad or t("rezyser.tytuly_blad_nieznany"),
+                # Ucięta Pamięć Długotrwała: opłacony tekst do wglądu, bez
+                # zapisu. Automat nie otwiera długiego dialogu nieproszony.
+                [wynik.tekst] if wynik.tekst and not zadanie.auto else None,
+                przepis_pp,
             )
             return
 
@@ -3690,6 +3722,12 @@ class RezyserPanel(wx.Panel):
             self._txt_pamiec.SetValue(tekst)
             # D2: świeży zapis = nowy „czysty" punkt odniesienia detektora zmian.
             self._pamiec_zapisana = tekst
+            # 19.24: świeże streszczenie obejmuje cały plik, więc pamięć
+            # robocza zwalnia się od razu, a automat może kiedyś zadziałać znowu.
+            if self._projekt.zwolnij_pamiec_robocza():
+                self._txt_full_story.SetValue(self.full_story)
+                self._txt_full_story.SetInsertionPointEnd()
+                self._auto_pamiec_wykonane = False
         self._refresh_ui_state()
 
         if ostrzezenie:
@@ -3763,8 +3801,12 @@ class RezyserPanel(wx.Panel):
         dialogu nie może przekierować pamięci do innego pliku, niż wskazał
         reżyser przy wczytaniu. Kandydatów przeliczamy tuż przed wyborem, żeby
         sufiks i przepis pochodziły z jednego stanu.
+
+        19.24: rusza tylko, gdy streszczenie fabuły zwolni miejsce. Przy oknie
+        zapchanym Księgą Świata było płatne i bezskuteczne po każdym wczytaniu.
         """
-        if self._projekt.status_pamieci_modelu().poziom != cr.POZIOM_ALARM:
+        status = self._projekt.status_pamieci_modelu()
+        if status.poziom != cr.POZIOM_ALARM or not status.streszczenie_pomoze:
             return
         if not self._api_dostepne or self._klient_llm is None:
             return

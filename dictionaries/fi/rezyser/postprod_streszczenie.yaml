@@ -44,7 +44,7 @@ sufiks_pliku_wyniku: "_yhteenveto"
 
 # Yhteenveto kasvaa projektin mukana (se kattaa KOKO tähänastisen juonen), joten
 # raja on selvästi korkeampi kuin luvun otsikolla.
-max_tokens_wyjscia: 2000
+max_tokens_wyjscia: 6000
 
 # --- Anthropic-parametrit ---
 # Matala lämpötila — haluamme uskollisen tallenteen tosiasioista, emme luomista.

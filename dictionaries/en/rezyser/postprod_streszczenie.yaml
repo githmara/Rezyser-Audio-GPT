@@ -42,7 +42,7 @@ sufiks_pliku_wyniku: "_overview"
 
 # The summary grows together with the project (it covers the WHOLE plot so far),
 # so the limit is markedly higher than for a chapter title.
-max_tokens_wyjscia: 2000
+max_tokens_wyjscia: 6000
 
 # --- Anthropic parameters ---
 # Low temperature — we want a faithful record of facts, not creative writing.

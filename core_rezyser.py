@@ -349,19 +349,26 @@ POZIOM_OK          = ct.POZIOM_OK
 POZIOM_OSTRZEZENIE = ct.POZIOM_OSTRZEZENIE
 POZIOM_ALARM       = ct.POZIOM_ALARM
 
-# v15.5 — rekoncyliacja narracji z dysku (po ręcznej edycji `.txt`, np. ucięciu
-# złamanego anti-closure). Gdy istnieje streszczenie i CAŁY tekst przekracza
-# próg ostrzegawczy, `full_story` odtwarzamy tylko z KOŃCÓWKI `.txt` — od
-# ostatniego użytecznego nagłówka struktury — żeby nie zduplikować starej
-# części już skompresowanej w `summary_text` (re-inflacja kontekstu).
-#   MIN_TRESC_PO_NAGLOWKU — minimalna liczba znaków nie-białych PO nagłówku,
-#       by uznać go za „nagłówek z treścią". Guard przed sytuacją: reżyser
-#       wstawił sam nagłówek + didaskalia/notkę bez właściwej sceny → cofamy
-#       się do poprzedniego nagłówka z istotną treścią.
-#   MAX_TAIL_ZN — twardy limit długości przywracanej końcówki (snap do akapitu)
-#       gdy brak użytecznego markera lub sekcja od markera jest gigantyczna.
+# Rekoncyliacja narracji z dysku (v15.5; budżet od 19.24). Gdy istnieje
+# streszczenie, a całość przekracza próg ostrzegawczy, `full_story` odtwarzamy
+# tylko z KOŃCÓWKI `.txt`, resztę reprezentuje `summary_text`.
+#   MIN_TRESC_PO_NAGLOWKU — ile znaków nie-białych musi stać PO nagłówku, żeby
+#       streszczać od niego (sam nagłówek z didaskaliami to jeszcze nie scena).
+#   UDZIAL_OGONA — jaka część okna zostaje dosłownie. Do 19.23 było to sztywne
+#       8000 znaków, czyli skok ze 115 tys. tokenów do ok. 3 tys.
 MIN_TRESC_PO_NAGLOWKU = 400
-MAX_TAIL_ZN           = 8000
+UDZIAL_OGONA          = 0.30
+
+# Księga Świata liczona osobno od fabuły (19.24). Jest wysyłana w całości
+# w każdej turze i żadne streszczenie jej nie skróci, więc od pewnego rozmiaru
+# streszczanie fabuły kosztuje, a nie zwalnia miejsca.
+PROG_KSIEGI_OSTRZEZENIE = 0.25   # rada: skróć Księgę
+PROG_KSIEGI_BLOKADA     = 0.70   # wysyłka zablokowana, fabuła ma mieć >= 30%
+
+# Automat streszcza tylko, gdy zwolni co najmniej tyle okna. Szacunek długości
+# streszczenia: zmierzone 2,6–3,1 tys. tokenów licznika, limit przepisu 6000.
+MIN_ZYSK_STRESZCZENIA  = 0.10
+SZACUNEK_STRESZCZENIA  = 5000
 
 # Polskie znaki → ASCII (do normalizacji nazw akcentów w Księdze Świata).
 _PL_TO_ASCII = {
@@ -487,29 +494,46 @@ def _ma_istotna_tresc(tekst: str, offset_naglowka: int) -> bool:
     return niebiale >= MIN_TRESC_PO_NAGLOWKU
 
 
-def _ostatni_uzyteczny_naglowek(
-    tekst: str, preferowany: str | None = None,
-) -> int | None:
-    """Zwraca offset początku końcówki do przywrócenia — od ostatniego nagłówka
-    z istotną treścią. ``None`` gdy w tekście nie ma żadnego użytecznego nagłówka.
+def offset_anchora(content: str, meta: dict[str, Any] | None) -> int | None:
+    """Offset nagłówka, do którego sięgało poprzednie streszczenie (19.24).
 
-    Kolejność wyboru:
-      1. Jeśli ``preferowany`` (z meta-markera streszczenia) występuje w tekście
-         i ma istotną treść — używamy jego OSTATNIEGO wystąpienia.
-      2. W przeciwnym razie skanujemy nagłówki od końca i bierzemy pierwszy,
-         który ma istotną treść (guard cofa nas przed pusty/sam-didaskalia
-         nagłówek do poprzedniego pełnego).
+    Sam tekst nagłówka nie wystarcza: sceny numerują się od nowa w każdym
+    akcie, więc „Scena 5" bywa w pliku kilka razy. Do 19.23 braliśmy OSTATNIE
+    wystąpienie, czyli scenę dopisaną już PO streszczeniu, i wszystko pomiędzy
+    przepadało bez komunikatu (zmierzone: 94% nowej fabuły). Rozstrzyga ciąg
+    wszystkich nagłówków aż do markera (``naglowki_do_markera``).
+
+    Pliki sprzed 19.24 nie mają tego ciągu, mają długość narracji z chwili
+    streszczenia; marker był wtedy ostatnim nagłówkiem przed tym miejscem.
+
+    ``None`` = brak pewności. Wołający ma wtedy wziąć WIĘCEJ tekstu, nigdy mniej.
     """
-    naglowki = _znajdz_naglowki(tekst)
-    if not naglowki:
+    anchor = meta.get("marker_naglowek_tekst") if meta else None
+    if not anchor:
         return None
-    if preferowany:
-        for offset, txt in reversed(naglowki):
-            if txt == preferowany and _ma_istotna_tresc(tekst, offset):
-                return offset
-    for offset, _txt in reversed(naglowki):
-        if _ma_istotna_tresc(tekst, offset):
-            return offset
+    naglowki = _znajdz_naglowki(content)
+    trafienia = [offset for offset, txt in naglowki if txt == anchor]
+    if not trafienia:
+        return None
+
+    slad = meta.get("naglowki_do_markera")
+    if isinstance(slad, list) and slad:
+        if [txt for _, txt in naglowki[:len(slad)]] == slad:
+            return naglowki[len(slad) - 1][0]
+        # Reżyser przebudował początek. Nagłówek jedyny wtedy i dziś (typowo
+        # „Rozdział 7") pozostaje jednoznaczny.
+        if len(trafienia) == 1 and slad.count(anchor) == 1:
+            return trafienia[0]
+        return None
+
+    dlugosc = meta.get("dlugosc_full_story_przy_streszczeniu")
+    if not isinstance(dlugosc, int):
+        return trafienia[0] if len(trafienia) == 1 else None
+    wczesniejsze = [(offset, txt) for offset, txt in naglowki if offset < dlugosc]
+    if wczesniejsze and wczesniejsze[-1][1] == anchor:
+        return wczesniejsze[-1][0]
+    if len(trafienia) == 1 and trafienia[0] < dlugosc:
+        return trafienia[0]
     return None
 
 
@@ -552,44 +576,70 @@ def znormalizuj_blok(tekst: str) -> str:
     return _RE_CIAG_PUSTYCH.sub("\n", tekst.strip())
 
 
-def _koncowka_po_znakach(tekst: str, max_zn: int = MAX_TAIL_ZN) -> str:
-    """Ostatnie ~``max_zn`` znaków ``tekst``, snapnięte do granicy akapitu, by
-    przywrócona końcówka nie zaczynała się w środku zdania.
+def poczatek_ogona(
+    tekst: str, limit_tokenow: int, model: str = ct.MODEL_DOMYSLNY_REZYSER,
+) -> int:
+    """Offset, od którego ``tekst`` mieści się w ``limit_tokenow`` (0 = cały).
 
-    Zwraca cały ``tekst`` jeśli mieści się pod limitem. Inaczej tnie okno
-    końcowe i przeskakuje do pierwszego ``\\n\\n`` w jego wczesnej części;
-    brak akapitu → ``lstrip`` okna.
+    Cięcie dociągamy do nagłówka w pierwszej ćwiartce ogona, a gdy go tam nie
+    ma — do granicy akapitu, żeby pamięć robocza nie zaczynała się w pół zdania.
     """
-    if len(tekst) <= max_zn:
-        return tekst
-    okno = tekst[-max_zn:]
-    idx = okno.find("\n\n")
-    if idx != -1 and idx < max_zn // 2:
-        return okno[idx + 2:].lstrip()
-    return okno.lstrip()
+    try:
+        encoder = ct.kodowanie_dla_modelu(model)
+        tokeny = encoder.encode(tekst)
+        if len(tokeny) <= limit_tokenow:
+            return 0
+        start = len(tekst) - len(encoder.decode(tokeny[-limit_tokenow:]))
+    except ct.BladTokenizeraOffline:
+        start = len(tekst) - limit_tokenow * ct.ZNAKI_NA_TOKEN
+    if start <= 0:
+        return 0
+    ogon = len(tekst) - start
+    for offset, _txt in _znajdz_naglowki(tekst):
+        if start <= offset <= start + ogon // 4:
+            return offset
+    for separator in ("\n\n", "\n"):
+        idx = tekst.find(separator, start, start + ogon // 2)
+        if idx != -1:
+            return idx + len(separator)
+    return start
 
 
-def wytnij_od_anchora(content: str, anchor: str | None) -> tuple[str, str | None]:
+def _trzeba_ciac(fabula: int, pamiec: int, ksiega: int) -> bool:
+    """Czy pamięć robocza ma być końcówką zamiast całej fabuły (w tokenach).
+
+    Dopóki się mieści, model ma CAŁOŚĆ. Gdy się nie mieści, ale miejsce zajęła
+    Księga, a fabuła i tak nie przekracza ogona ze streszczeniem, cięcie
+    niczego by nie zwolniło, tylko odebrało modelowi dosłowny tekst.
+    """
+    if fabula + ksiega < OKNO_KONTEKSTU_MAX * PROG_OSTRZEZENIE:
+        return False
+    return fabula > OKNO_KONTEKSTU_MAX * UDZIAL_OGONA + pamiec
+
+
+def udzial_ksiegi(ksiega: str, model: str = ct.MODEL_DOMYSLNY_REZYSER) -> float:
+    """Jaką część okna zajmuje sama Księga Świata (0.0 = pusta)."""
+    if not ksiega.strip():
+        return 0.0
+    return ct.policz_tokeny_chat([ksiega], model) / OKNO_KONTEKSTU_MAX
+
+
+def wytnij_od_anchora(
+    content: str, meta: dict[str, Any] | None,
+) -> tuple[str, str | None]:
     """Zwraca ``(fragment, uzyty_naglowek)`` — narrację od anchora streszczenia.
 
-    v18.13, wejście postprodukcji ``zakres: rekoncyliacja``. ``anchor`` to tekst
-    nagłówka zapisany w meta streszczenia (``marker_naglowek_tekst``) — punkt,
-    do którego sięgało POPRZEDNIE streszczenie. Wszystko przed nim jest już
-    skompresowane w Pamięci Długotrwałej, więc kolejne streszczenie dostaje
-    wyłącznie to, czego jeszcze nie widziało (streszczenie przyrostowe zamiast
-    liniowo rosnącego payloadu).
+    v18.13, wejście postprodukcji ``zakres: rekoncyliacja``. Wszystko przed
+    anchorem (:func:`offset_anchora`) jest już w Pamięci Długotrwałej, więc
+    kolejne streszczenie dostaje tylko to, czego jeszcze nie widziało.
 
-    Wymagamy, by nagłówek miał istotną treść (:func:`_ma_istotna_tresc`) — inaczej
-    „od anchora" oznaczałoby pusty ogon. Anchor nieobecny w treści (reżyser uciął
-    albo przepisał nagłówki) → zwracamy CAŁY ``content`` i ``None``: lepiej
-    streścić za dużo niż zgubić kawałek fabuły.
+    Anchor niepewny albo nagłówek bez istotnej treści → CAŁY ``content``
+    i ``None``: lepiej streścić za dużo niż zgubić kawałek fabuły.
     """
-    if not anchor:
+    offset = offset_anchora(content, meta)
+    if offset is None or not _ma_istotna_tresc(content, offset):
         return content, None
-    for offset, txt in reversed(_znajdz_naglowki(content)):
-        if txt == anchor and _ma_istotna_tresc(content, offset):
-            return content[offset:], txt
-    return content, None
+    return content[offset:], content[offset:].splitlines()[0].strip()
 
 
 def _rozbij_naglowek(naglowek: str) -> tuple[str, int | None]:
@@ -656,7 +706,7 @@ def policz_naglowki_per_jezyk(
 # Gdy historia jest za długa, by zmieścić ją w całości, pamięć robocza AI
 # musi zacząć się od któregoś nagłówka struktury (wcześniejsze wydarzenia
 # reprezentuje Streszczenie Długotrwałe). Do v17.5 ten punkt wybierał silnik
-# automatycznie (`_ostatni_uzyteczny_naglowek`). Od v17.6 GUI może go wybrać
+# automatycznie. Od v17.6 GUI może go wybrać
 # interaktywnie — dla nietechnicznego reżysera — a `wyliczy_markery` dostarcza
 # czytelną, zależną od trybu listę dostępnych punktów (rozdziały dla Audiobooka;
 # akty z zagnieżdżonymi scenami dla Skryptu).
@@ -1065,17 +1115,16 @@ class WynikRekoncyliacji:
         tryb:                   "calosc"   – cały `.txt` zmieścił się pod progiem,
                                               streszczenie skasowane (D1);
                                 "snap"     – długa historia + streszczenie,
-                                              przywrócono końcówkę od nagłówka;
-                                "koncowka" – brak/anulowano marker LUB wybrana
-                                              sekcja za długa → ostatnie
-                                              MAX_TAIL_ZN znaków (fallback znakowy).
+                                              końcówka zaczyna się od nagłówka;
+                                "koncowka" – jak wyżej, ale końcówka zaczyna
+                                              się w środku sekcji (od akapitu).
         skasowano_streszczenie: czy usunięto plik pamięci + meta (D1).
         liczba_znakow:          długość przywróconego `full_story`.
         naglowek_uzyty:         tekst nagłówka, od którego snapowano (lub None).
         sekcja_przekroczyla_limit: (v17.6) True gdy WYBRANY marker istniał, ale
-                                jego sekcja sama przekroczyła MAX_TAIL_ZN i spadliśmy
-                                na fallback znakowy. Sygnał dla GUI, by JEDNORAZOWO
-                                ujawnić istnienie fallbacku zamiast kolejnych dialogów.
+                                tekst od niego nie mieści się w oknie i zostało
+                                ostatnie :data:`UDZIAL_OGONA` okna. Sygnał dla GUI,
+                                by JEDNORAZOWO o tym powiedzieć.
     """
 
     tryb: str
@@ -1099,11 +1148,18 @@ class StatusPamieciModelu:
                  treści. v17.9: pole ``komunikat`` USUNIĘTE (było hard-kodowanym
                  polskim wyświetlanym wprost przez `gui_rezyser` — przeciekał do
                  nie-polskiego usera).
+        tokeny_ksiegi, procent_ksiegi: (19.24) ile z tego zajmuje Księga Świata.
+        streszczenie_pomoze: (19.24) czy streszczenie fabuły zwolni co najmniej
+                 :data:`MIN_ZYSK_STRESZCZENIA` okna. ``False`` przy pełnym oknie
+                 znaczy, że miejsce zajmuje Księga.
     """
 
     procent: int
     tokeny: int
     poziom: str
+    tokeny_ksiegi: int = 0
+    procent_ksiegi: int = 0
+    streszczenie_pomoze: bool = False
 
 
 @dataclass
@@ -1314,11 +1370,12 @@ class ProjektRezysera:
 
         v15.5: regułę Nieskończonej Pamięci („streszczenie → full_story=''")
         zastąpiła INTELIGENTNA REKONCYLIACJA (:meth:`_zastosuj_rekoncyliacje`):
-          * cały `.txt` mieści się pod progiem ostrzegawczym → wczytujemy CAŁOŚĆ
-            bez kompresji (nawet jeśli istnieje streszczenie — wtedy je kasujemy);
+          * cały `.txt` mieści się pod progiem ostrzegawczym (albo okno zapycha
+            Księga Świata, a nie fabuła) → wczytujemy CAŁOŚĆ bez kompresji
+            (nawet jeśli istnieje streszczenie — wtedy je kasujemy);
           * tekst przekracza próg i jest streszczenie → `full_story` to tylko
-            KOŃCÓWKA `.txt` (od wybranego/ostatniego użytecznego nagłówka),
-            streszczenie zostaje. To realnie domyka lukę „po wczytaniu z
+            KOŃCÓWKA `.txt` (ok. 30% okna, a zawsze co najmniej wszystko, czego
+            streszczenie jeszcze nie objęło), streszczenie zostaje. To realnie domyka lukę „po wczytaniu z
             _streszczenie.txt AI głupiało bez kontekstu fabuły".
 
         Args:
@@ -1326,8 +1383,7 @@ class ProjektRezysera:
                 pamięci roboczej, wołany TYLKO gdy historia za długa (wariant
                 snap). Dostaje ``(markery, struktura)`` z :func:`wyliczy_markery`
                 i zwraca wybrany ``offset`` lub ``None`` (anuluj → fallback
-                znakowy). Brak callbacku = automatyczny wybór anchora z meta
-                (zachowanie sprzed v17.6, używane przez testy/headless).
+                budżetowy). Brak callbacku = sama końcówka (testy/headless).
             wybor_pamieci: (v18.14) opcjonalny callback wyboru pliku Pamięci
                 Długotrwałej, wołany TYLKO gdy projekt ma na dysku KILKU
                 kandydatów (sufiksy są lokalizowane — patrz
@@ -1426,37 +1482,37 @@ class ProjektRezysera:
         używamy anchora, NICZEGO nie kasujemy — nie wiemy który plik miałby
         zniknąć), ale z jedną różnicą wobec projektu bez pamięci: gdy narracja
         nie mieści się pod progiem, nie wciągamy jej całej, tylko idziemy torem
-        interaktywnym (ręczny punkt odniesienia → fallback znakowy). Reżyser
+        interaktywnym (ręczny punkt odniesienia → końcówka budżetowa). Reżyser
         świadomie zrezygnował z pamięci, więc daje mu to pracowalną końcówkę
         zamiast payloadu, który nie wejdzie w okno modelu.
         """
         self._wymagaj_nazwy()
         sciezka_strsz = self._sciezka_streszczenia(self.nazwa_pliku)
-        ma_streszczenie = (not pamiec_odrzucona) and (
-            os.path.exists(sciezka_strsz) or bool(self.summary_text.strip())
-        )
+        # Pamięć czytamy PRZED decyzją: jej długość też liczy się do budżetu,
+        # a plik nieczytelny nie może udawać pamięci, która zastąpi fabułę.
+        pamiec = "" if pamiec_odrzucona else self.summary_text
+        if not pamiec_odrzucona and not pamiec.strip() and os.path.exists(sciezka_strsz):
+            try:
+                with open(sciezka_strsz, "r", encoding="utf-8") as fh:
+                    pamiec = fh.read()
+            except (OSError, ValueError):
+                pamiec = ""
+        ma_streszczenie = bool(pamiec.strip())
 
-        # Próg: czy CAŁA narracja (+ Księga Świata) mieści się pod ostrzeżeniem?
-        # summary_text="" w teście — sprawdzamy sam tekst narracji.
-        test = SnapshotProjektu(
-            nazwa=self.nazwa_pliku, full_story=content,
-            summary_text="", world_lore=self.world_lore,
-        )
-        tokeny = policz_tokeny_payloadu_snapshot(test, model)
-        miesci_sie = tokeny < int(OKNO_KONTEKSTU_MAX * PROG_OSTRZEZENIE)
+        def _tokeny(tekst: str) -> int:
+            return ct.policz_tokeny_chat([tekst], model) if tekst.strip() else 0
 
-        # --- Wariant „całość": krótka historia LUB brak streszczenia ---
+        tok_pamieci, tok_ksiegi = _tokeny(pamiec), _tokeny(self.world_lore)
+        ciac = _trzeba_ciac(_tokeny(content), tok_pamieci, tok_ksiegi)
+
+        # --- Wariant „całość": fabuła się mieści LUB nie ma czym jej zastąpić ---
         # Odrzucona pamięć (v18.14) NIE wpada tu przy długiej narracji — user wie,
         # że pamięć istnieje, i sam ją odłożył, więc dostaje tor interaktywny.
-        if miesci_sie or not (ma_streszczenie or pamiec_odrzucona):
+        if not ciac or not (ma_streszczenie or pamiec_odrzucona):
             self.full_story = content
             skasowano = False
-            if not miesci_sie:
-                # Brak streszczenia + tekst > próg: wymóg streszczenia w gestii
-                # usera (doc). Nie kompresujemy — `.txt` jest źródłem prawdy.
-                pass
-            if ma_streszczenie and miesci_sie:
-                # D1: streszczenie zbędne (całość się mieści) → skasuj plik+meta.
+            if ma_streszczenie:
+                # D1: streszczenie zbędne (całość jest w pamięci) → skasuj plik+meta.
                 skasowano = self._skasuj_streszczenie_i_meta()
             else:
                 self.summary_text = ""
@@ -1466,77 +1522,72 @@ class ProjektRezysera:
                 liczba_znakow=len(self.full_story),
             )
 
-        # --- Wariant „snap": długa historia + istnieje streszczenie ---
-        # Doładuj streszczenie z dysku jeśli nie ma go jeszcze w RAM.
-        # Pamięć odrzucona → pomijamy odczyt (pole „Pamięć" zostaje puste).
-        if (not pamiec_odrzucona and not self.summary_text.strip()
-                and os.path.exists(sciezka_strsz)):
-            try:
-                with open(sciezka_strsz, "r", encoding="utf-8") as fh:
-                    self.summary_text = fh.read()
-            except OSError:
-                pass
+        # --- Wariant „końcówka": długa historia + istnieje streszczenie ---
+        self.summary_text = pamiec
+        limit_ogona = int(OKNO_KONTEKSTU_MAX * UDZIAL_OGONA)
+        ogon = poczatek_ogona(content, limit_ogona, model)
 
-        def _od_offsetu(offset: int) -> WynikRekoncyliacji:
-            """Ustawia ``full_story`` od ``offset`` (nagłówka). Spada na fallback
-            znakowy z flagą ``sekcja_przekroczyla_limit``, gdy sama sekcja od
-            markera przekracza :data:`MAX_TAIL_ZN` — sygnał dla GUI, by
-            JEDNORAZOWO ujawnić istnienie fallbacku (K3 v17.6)."""
-            koncowka = content[offset:]
-            naglowek = koncowka.splitlines()[0].strip() if koncowka else None
-            if len(koncowka) > MAX_TAIL_ZN:
-                self.full_story = _koncowka_po_znakach(content, MAX_TAIL_ZN)
-                return WynikRekoncyliacji(
-                    tryb="koncowka", liczba_znakow=len(self.full_story),
-                    naglowek_uzyty=naglowek, sekcja_przekroczyla_limit=True,
-                )
-            self.full_story = koncowka
-            return WynikRekoncyliacji(
-                tryb="snap", liczba_znakow=len(self.full_story),
-                naglowek_uzyty=naglowek,
-            )
+        def _od(offset: int, **flagi: Any) -> WynikRekoncyliacji:
+            self.full_story = content[offset:]
+            pierwsza = (self.full_story.splitlines() or [""])[0].strip()
+            naglowek = pierwsza if re.match(wzorzec_naglowka("linia"), pierwsza) else None
+            return WynikRekoncyliacji(**{
+                "tryb": "snap" if naglowek else "koncowka",
+                "liczba_znakow": len(self.full_story),
+                "naglowek_uzyty": naglowek, **flagi,
+            })
 
-        # Anchor zapisany w meta streszczenia: czy jest WCIĄŻ ważny w bieżącej
-        # treści (preferowany nagłówek obecny + ma istotną treść)? Przy pamięci
-        # odrzuconej anchor nie ma prawa działać — należy do pliku, którego user
-        # nie wybrał, więc snapowałby do punktu bez pokrycia w treści pamięci.
+        # Dokąd sięga streszczenie. Przy pamięci odrzuconej anchor nie ma prawa
+        # działać — należy do pliku, którego user nie wybrał.
         meta = None if pamiec_odrzucona else self._wczytaj_streszczenie_meta()
-        preferowany = meta.get("marker_naglowek_tekst") if meta else None
-        anchor_offset = None
-        if preferowany:
-            for off, txt in reversed(_znajdz_naglowki(content)):
-                if txt == preferowany and _ma_istotna_tresc(content, off):
-                    anchor_offset = off
-                    break
+        objete_do = offset_anchora(content, meta)
+        if meta and not meta.get("marker_naglowek_tekst"):
+            # Proza bez nagłówków: znamy tylko długość z chwili streszczenia.
+            dlugosc = meta.get("dlugosc_full_story_przy_streszczeniu")
+            if isinstance(dlugosc, int) and 0 < dlugosc <= len(content):
+                objete_do = dlugosc
 
-        # Tor interaktywny (v17.6) TYLKO gdy anchor nieaktualny (reżyser uciął/
-        # przesunął nagłówek po ostatnim streszczeniu) ALBO brak meta — wtedy
-        # automat by chybił, więc pytamy gracza, od którego nagłówka startować.
-        # Gdy anchor wciąż ważny, używamy go CICHO (zachowanie v15.5), bez dialogu.
-        if wybor_markera is not None and anchor_offset is None:
+        if objete_do is not None:
+            # Między streszczeniem a końcówką nie ma prawa być luki: gdy od
+            # streszczenia przybyło więcej niż ogon, wchodzi wszystko, co nowe
+            # (przy progu alarmowym automat i tak zaraz to streści).
+            return _od(min(objete_do, ogon))
+
+        # Nie wiadomo, dokąd sięga streszczenie (reżyser przebudował nagłówki
+        # albo napisał pamięć ręcznie) → pytamy, od czego zacząć (v17.6).
+        if wybor_markera is not None:
             markery = wyliczy_markery(content, struktura or "rozdzialy")
             offset = wybor_markera(markery, struktura or "rozdzialy") if markery else None
             if offset is None:
-                # Anuluj / brak markerów → fallback znakowy (świadoma rezygnacja;
-                # BEZ flagi `sekcja_przekroczyla_limit`).
-                self.full_story = _koncowka_po_znakach(content, MAX_TAIL_ZN)
-                return WynikRekoncyliacji(
-                    tryb="koncowka", liczba_znakow=len(self.full_story),
-                    interaktywny=True,
-                )
-            wynik_rek = _od_offsetu(offset)
-            wynik_rek.interaktywny = True
-            return wynik_rek
+                return _od(ogon, interaktywny=True)
+            wybrane = _tokeny(content[offset:])
+            if (wybrane > limit_ogona
+                    and wybrane + tok_pamieci + tok_ksiegi
+                    >= OKNO_KONTEKSTU_MAX * PROG_ALARM):
+                naglowek = content[offset:].splitlines()[0].strip()
+                return _od(ogon, tryb="koncowka", naglowek_uzyty=naglowek,
+                           sekcja_przekroczyla_limit=True, interaktywny=True)
+            return _od(offset, interaktywny=True)
+        return _od(ogon)
 
-        # Anchor ważny (użyj cicho) LUB brak callbacku (testy/headless) → automat.
-        offset = (anchor_offset if anchor_offset is not None
-                  else _ostatni_uzyteczny_naglowek(content, preferowany or None))
-        if offset is not None:
-            return _od_offsetu(offset)
+    def zwolnij_pamiec_robocza(self, model: str = ct.MODEL_DOMYSLNY_REZYSER) -> bool:
+        """Po świeżym streszczeniu zostawia w RAM samą końcówkę fabuły (19.24).
 
-        # Brak użytecznego markera (reżyser wymazał nagłówki) → limit znakowy.
-        self.full_story = _koncowka_po_znakach(content, MAX_TAIL_ZN)
-        return WynikRekoncyliacji(tryb="koncowka", liczba_znakow=len(self.full_story))
+        Do 19.23 robiło to dopiero ponowne wczytanie, więc po automacie każda
+        kolejna tura wysyłała pełną fabułę i dodatkowo jej streszczenie. Wołać
+        TYLKO, gdy ``summary_text`` obejmuje cały plik projektu; to, co doszło
+        w trakcie generowania, stoi na końcu, więc zostaje dosłownie.
+
+        ``False`` = nie było po co ciąć (całość się mieści albo okno zajmuje
+        Księga Świata). Plik ``.txt`` pozostaje nietknięty.
+        """
+        fabula, pamiec, ksiega = self._rozmiary(model)
+        if not self.summary_text.strip() or not _trzeba_ciac(fabula, pamiec, ksiega):
+            return False
+        start = poczatek_ogona(
+            self.full_story, int(OKNO_KONTEKSTU_MAX * UDZIAL_OGONA), model)
+        self.full_story = self.full_story[start:]
+        return start > 0
 
     def wejscie_pamieci_dlugotrwalej(
         self, content: str, nazwa: str | None = None, sufiks: str | None = None,
@@ -1576,10 +1627,9 @@ class ProjektRezysera:
                 stare = ""
 
         meta = self._wczytaj_streszczenie_meta(nazwa, suf)
-        anchor = meta.get("marker_naglowek_tekst") if meta else None
         # Anchor ma sens tylko razem ze streszczeniem: bez niego wszystko przed
         # nagłówkiem przepadłoby bez śladu (nie jest nigdzie skompresowane).
-        fragment, uzyty = wytnij_od_anchora(content, anchor if stare else None)
+        fragment, uzyty = wytnij_od_anchora(content, meta if stare else None)
         return stare, fragment, uzyty
 
     def znajdz_pliki_pamieci(self, nazwa: str) -> list[tuple[str, str]]:
@@ -1759,57 +1809,38 @@ class ProjektRezysera:
             return None
         try:
             with open(sciezka, "r", encoding="utf-8") as fh:
-                return json.load(fh)
+                meta = json.load(fh)
         except (OSError, ValueError):
             return None
+        return meta if isinstance(meta, dict) else None
 
     def _zapisz_streszczenie_meta(
-        self, content: str | None = None, nazwa: str | None = None,
+        self, content: str, nazwa: str | None = None,
         sufiks: str | None = None,
     ) -> None:
-        """Wykrywa ostatni nagłówek struktury i zapisuje meta JSON (anchor).
+        """Zapisuje meta JSON (anchor): dokąd sięga właśnie zapisane streszczenie.
 
-        Domyślnie patrzy na ``full_story`` (pamięć robocza). ``content`` (v18.13)
-        pozwala wskazać PEŁNĄ treść pliku projektu — postprodukcja Pamięci
-        Długotrwałej streszcza to, co na dysku, więc anchor musi wskazywać
-        ostatni nagłówek PLIKU. Gdyby liczyć go z ``full_story``, która po
-        wczytaniu bywa tylko końcówką (wariant „snap"), anchor cofnąłby się
-        w przeszłość i następna rekoncyliacja wciągnęłaby ponownie materiał
-        już skompresowany.
+        ``content`` to PEŁNA treść pliku projektu, z której powstało, nie
+        ``full_story`` — ta po wczytaniu bywa samą końcówką, więc ciąg nagłówków
+        nie zgadzałby się z plikiem.
 
-        ``nazwa`` (v18.13) kieruje zapis do meta innego projektu niż otwarty —
-        wtedy ``full_story`` NIE jest sensownym źródłem, więc przy braku
-        ``content`` anchor wychodzi pusty.
-
-        **Pusty anchor = brak przyrostowości, NIE fallback znakowy.** Wcześniejsza
-        wersja tego docstringu obiecywała „fallback znakowy" — takiego fallbacku
-        w ścieżce rekoncyliacji nie ma (``_koncowka_po_znakach``/:data:`MAX_TAIL_ZN`
-        należą do WCZYTANIA projektu). Faktyczne zachowanie:
-        :func:`wytnij_od_anchora` z pustym anchorem zwraca CAŁY ``content``, więc
-        streszczenie powstaje od zera — nic nie ginie, ale payload rośnie liniowo
-        z długością projektu. Dotyczy to każdego projektu bez ani jednego
-        nagłówka struktury (:func:`_znajdz_naglowki` zwraca wtedy pustą listę);
-        tryby prozatorskie numerują rozdziały, więc w praktyce trafia tu ciągła
-        proza pisana ręcznie. Pola ``marker_typ``/``marker_numer``/
-        ``dlugosc_full_story_przy_streszczeniu`` są zapisywane na przyszłość —
-        dziś czytamy WYŁĄCZNIE ``marker_naglowek_tekst``.
+        **Pusty anchor = brak przyrostowości, nie utrata.** Projekt bez ani
+        jednego nagłówka struktury streszcza się za każdym razem w całości
+        (:func:`wytnij_od_anchora`); payload rośnie z długością, ale nic nie ginie.
+        ``marker_typ``/``marker_numer`` są tylko informacyjne.
         """
         cel = nazwa or self.nazwa_pliku
-        if content is not None:
-            zrodlo = content
-        else:
-            zrodlo = self.full_story if cel == self.nazwa_pliku else ""
-        naglowki = _znajdz_naglowki(zrodlo)
+        naglowki = [txt for _, txt in _znajdz_naglowki(content)]
         if naglowki:
-            _, tekst_naglowka = naglowki[-1]
-            marker_typ, marker_numer = _rozbij_naglowek(tekst_naglowka)
+            marker_typ, marker_numer = _rozbij_naglowek(naglowki[-1])
         else:
-            marker_typ, marker_numer, tekst_naglowka = "brak", None, ""
+            marker_typ, marker_numer = "brak", None
         meta = {
             "marker_typ": marker_typ,
             "marker_numer": marker_numer,
-            "marker_naglowek_tekst": tekst_naglowka,
-            "dlugosc_full_story_przy_streszczeniu": len(zrodlo),
+            "marker_naglowek_tekst": naglowki[-1] if naglowki else "",
+            "naglowki_do_markera": naglowki,
+            "dlugosc_full_story_przy_streszczeniu": len(content),
         }
         sciezka = self._sciezka_streszczenie_meta(cel, sufiks)
         os.makedirs(os.path.dirname(sciezka), exist_ok=True)
@@ -1854,8 +1885,13 @@ class ProjektRezysera:
                      bierze ją z pola GUI i może dotyczyć projektu, który nie jest
                      wczytany do panelu (wzorzec :meth:`zapisz_obsada`). Wtedy NIE
                      dotykamy ``summary_text``, bo w RAM siedzi inny projekt.
-            content: (v18.13) Pełna treść pliku projektu do wyliczenia anchora —
-                     patrz :meth:`_zapisz_streszczenie_meta`.
+            content: (v18.13) Pełna treść pliku projektu, z której powstało
+                     streszczenie — patrz :meth:`_zapisz_streszczenie_meta`.
+                     ``None`` (19.24) = tekst poprawiony albo napisany ręcznie:
+                     nie wiemy, że objął coś nowego, więc anchor zostaje tam,
+                     gdzie był, a bez poprzedniej pamięci nie powstaje wcale.
+                     Do 19.23 poprawka literówki przesuwała go na koniec pliku
+                     i następne streszczenie pomijało wszystko pomiędzy.
             sufiks:  (v18.14) Sufiks pliku wyniku. GUI podaje sufiks przepisu,
                      który user kliknął — to on rządzi nazwą pliku, bo paczka może
                      mieć kilka narzędzi pamięci (każde ze swoim plikiem). Bez
@@ -1876,6 +1912,7 @@ class ProjektRezysera:
         skrypty = os.path.join(self.app_dir, SKRYPTY_DIR)
         os.makedirs(skrypty, exist_ok=True)
         sciezka = self._sciezka_streszczenia(cel, suf)
+        byla_pamiec = os.path.exists(sciezka) and os.path.getsize(sciezka) > 0
         with open(sciezka, "w", encoding="utf-8") as fh:
             fh.write(tresc)
         # Stan w RAM synchronizujemy TYLKO gdy zapis dotyczy otwartego projektu —
@@ -1886,11 +1923,14 @@ class ProjektRezysera:
             # rekoncyliacja i D1 muszą celować w niego, a nie w plik sprzed
             # zapisu (inaczej narzędzie o innym sufiksie pisałoby „obok").
             self.sufiks_streszczenia = suf
-        # v15.5: zapisz meta-marker (ostatni nagłówek struktury) — anchor do
-        # rekoncyliacji końcówki `.txt`. Niekrytyczne: brak meta → rekoncyliacja
-        # użyje fallbacku po znakach.
+        # Niekrytyczne: bez meta następne streszczenie obejmie całość, a wczytanie
+        # długiego projektu zapyta o punkt odniesienia.
         try:
-            self._zapisz_streszczenie_meta(content, nazwa=cel, sufiks=suf)
+            if content is not None:
+                self._zapisz_streszczenie_meta(content, nazwa=cel, sufiks=suf)
+            elif not byla_pamiec:
+                # Osierocona meta po skasowanym pliku nie opisuje nowego tekstu.
+                os.remove(self._sciezka_streszczenie_meta(cel, suf))
         except OSError:
             pass
         return sciezka
@@ -2356,6 +2396,17 @@ class ProjektRezysera:
         """
         return policz_tokeny_payloadu_snapshot(self.snapshot(), model)
 
+    def _rozmiary(self, model: str = ct.MODEL_DOMYSLNY_REZYSER) -> tuple[int, int, int]:
+        """Tokeny ``(fabuła, streszczenie, Księga)``; suma + 2 = cały payload."""
+        def _licz(tekst: str) -> int:
+            return ct.policz_tokeny_chat([tekst], model) - ct.NAGLOWEK_RESPONSE
+
+        return (
+            _licz(self.full_story),
+            _licz(self.summary_text) if self.summary_text.strip() else 0,
+            _licz(self.world_lore) if self.world_lore.strip() else 0,
+        )
+
     def status_pamieci_modelu(self) -> StatusPamieciModelu:
         """Zwraca gotowy do wyświetlenia status pamięci modelu.
 
@@ -2369,15 +2420,24 @@ class ProjektRezysera:
         if not self.full_story and not self.summary_text and not self.world_lore:
             return StatusPamieciModelu(procent=0, tokeny=0, poziom=POZIOM_CZYSTA)
 
-        tokeny  = self.policz_tokeny_payloadu()
-        udzial  = tokeny / OKNO_KONTEKSTU_MAX
-        procent = min(int(udzial * 100), 100)
-
+        fabula, pamiec, ksiega = self._rozmiary()
+        tokeny = fabula + pamiec + ksiega + ct.NAGLOWEK_RESPONSE
+        udzial = tokeny / OKNO_KONTEKSTU_MAX
         if udzial >= PROG_ALARM:
-            return StatusPamieciModelu(procent=procent, tokeny=tokeny, poziom=POZIOM_ALARM)
-        if udzial >= PROG_OSTRZEZENIE:
-            return StatusPamieciModelu(procent=procent, tokeny=tokeny, poziom=POZIOM_OSTRZEZENIE)
-        return StatusPamieciModelu(procent=procent, tokeny=tokeny, poziom=POZIOM_OK)
+            poziom = POZIOM_ALARM
+        elif udzial >= PROG_OSTRZEZENIE:
+            poziom = POZIOM_OSTRZEZENIE
+        else:
+            poziom = POZIOM_OK
+        po_streszczeniu = OKNO_KONTEKSTU_MAX * UDZIAL_OGONA + SZACUNEK_STRESZCZENIA
+        return StatusPamieciModelu(
+            procent=min(int(udzial * 100), 100), tokeny=tokeny, poziom=poziom,
+            tokeny_ksiegi=ksiega,
+            procent_ksiegi=int(ksiega / OKNO_KONTEKSTU_MAX * 100),
+            streszczenie_pomoze=(
+                fabula + pamiec - po_streszczeniu
+                >= OKNO_KONTEKSTU_MAX * MIN_ZYSK_STRESZCZENIA),
+        )
 
     # ------------------------------------------------------------------
     # Snapshot dla wątku tła

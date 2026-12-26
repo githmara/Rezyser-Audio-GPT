@@ -45,7 +45,7 @@ sufiks_pliku_wyniku: "_zusammenfassung"
 
 # Die Zusammenfassung wächst mit dem Projekt (sie deckt die GESAMTE bisherige
 # Handlung ab), daher liegt das Limit deutlich höher als bei einem Kapiteltitel.
-max_tokens_wyjscia: 2000
+max_tokens_wyjscia: 6000
 
 # --- Anthropic-Parameter ---
 # Niedrige Temperatur — wir wollen eine treue Faktenaufzeichnung, keine Dichtung.

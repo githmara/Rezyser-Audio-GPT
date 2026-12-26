@@ -46,7 +46,7 @@ sufiks_pliku_wyniku: "_riassunto"
 
 # Il riassunto cresce insieme al progetto (copre TUTTA la trama finora), perciò
 # il limite è nettamente più alto che per un titolo di capitolo.
-max_tokens_wyjscia: 2000
+max_tokens_wyjscia: 6000
 
 # --- Parametri Anthropic ---
 # Temperatura bassa — vogliamo un registro fedele dei fatti, non creatività.

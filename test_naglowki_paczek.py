@@ -112,7 +112,7 @@ def test_nowy_jezyk_nie_wymaga_pythona():
         assert cr._rozbij_naglowek("Kapitel 7") == ("rozdzial", 7)
         # Rekoncyliacja widzi strukture, wiec anchor dziala przyrostowo.
         tekst = f"Prolog\n\nBorjan.\n\nScen 2\n{OGON}"
-        fragment, uzyty = cr.wytnij_od_anchora(tekst, "Scen 2")
+        fragment, uzyty = cr.wytnij_od_anchora(tekst, {"marker_naglowek_tekst": "Scen 2"})
         assert uzyty == "Scen 2", (uzyty, fragment[:40])
         assert fragment.startswith("Scen 2")
 

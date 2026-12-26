@@ -165,7 +165,9 @@ class WynikPostprodukcjiCalosc:
                           :data:`przepisy_rezysera.TAG_ODRZUCENIA_AI` —
                           wynik NIE nadaje się do zapisu/prezentacji.
         przerwano_bledem: True przy typowanym błędzie warstwy LLM
-                          (rate-limit / timeout / pusta odpowiedź). Inne
+                          (rate-limit / timeout / pusta odpowiedź) oraz przy
+                          uciętej Pamięci Długotrwałej (19.24; ``tekst`` niesie
+                          wtedy to, co powstało, ale nie wolno go zapisać). Inne
                           wyjątki propagują do siatki bezpieczeństwa GUI.
         blad:             Ludzka (i18n) wersja błędu do pokazania userowi.
         ostrzezenie:      Niepusty tekst miękkiego ostrzeżenia, gdy wynik
@@ -1876,7 +1878,8 @@ def wykonaj_postprodukcje_calosc(
            max_tokens_wyjscia`` (default 8000 z loadera).
         3. Tag odrzucenia → ``odrzucone=True`` (bez zapisu/prezentacji).
         4. ``stop_reason=="max_tokens"`` → miękkie ostrzeżenie o ucięciu,
-           wynik pozostaje użyteczny (konwencja ``generuj_fragment``).
+           wynik pozostaje użyteczny (konwencja ``generuj_fragment``);
+           wyjątek: Pamięć Długotrwała, tam ucięcie to błąd bez zapisu.
 
     Rate-limit i timeout wracają jako typowany wynik (``przerwano_bledem``);
     pozostałe wyjątki propagują — łapie je siatka bezpieczeństwa workera GUI
@@ -1952,6 +1955,15 @@ def wykonaj_postprodukcje_calosc(
         return WynikPostprodukcjiCalosc(
             przerwano_bledem=True,
             blad=i18n.t("rezyser.postprod_pusta_tresc"),
+        )
+
+    # 19.24: Pamięć Długotrwała zastępuje poprzednią i przesuwa anchor, więc
+    # ucięta skasowałaby po cichu końcówkę fabuły z pamięci modelu.
+    if stop_reason == "max_tokens" and przepis.rola == pr.ROLA_PAMIEC_DLUGOTRWALA:
+        return WynikPostprodukcjiCalosc(
+            tekst=tekst,
+            przerwano_bledem=True,
+            blad=i18n.t("rezyser.pamiec_ucieta_tresc"),
         )
 
     ostrzezenie = ""

@@ -669,7 +669,13 @@ rezyser:
   pamiec_status_czysta:       "🟢 Pamięć czysta. Maszyna gotowa na nową historię."
   pamiec_status_ok:           "🟢 Zużycie pamięci: {tokeny} / {maks} tokenów. Bezpieczny bufor."
   pamiec_status_ostrzezenie:  "⚠️ STAN OSTRZEGAWCZY: Zużyto {tokeny} z {maks} tokenów. Pamięć się zapełnia – wkrótce konieczne będzie wygenerowanie streszczenia (przycisk Pamięci Długotrwałej w sekcji postprodukcji)."
-  pamiec_status_alarm:        "🚨 KRYTYCZNE PRZEŁADOWANIE: Zużyto {tokeny} z {maks} tokenów. Po najbliższej udanej wysyłce aplikacja sama zapisze Pamięć Długotrwałą; żeby zwolnić pamięć roboczą, przeładuj potem projekt z dysku."
+  pamiec_status_alarm: "🚨 KRYTYCZNE PRZEŁADOWANIE: Zużyto {tokeny} z {maks} tokenów. Po najbliższej udanej wysyłce aplikacja sama zapisze Pamięć Długotrwałą i od razu zwolni pamięć roboczą."
+  pamiec_status_bez_streszczenia: "⚠️ Zużyto {tokeny} z {maks} tokenów. Streszczenie fabuły nie zwolni tu miejsca."
+  pamiec_status_ksiega: "Księga Świata zajmuje {procent}% pamięci modelu i jest wysyłana w każdej turze. Skróć ją, żeby zostało więcej miejsca na fabułę."
+  ksiega_za_dluga_tytul: "Księga Świata jest za długa"
+  ksiega_za_dluga_tresc: "Księga Świata zajmuje {procent}% pamięci modelu, a jest wysyłana w całości w każdej turze. Skróć ją poniżej {limit}% i wyślij ponownie. Twoja instrukcja została w polu."
+  pamiec_ucieta_tresc: "Streszczenie nie zmieściło się w limicie długości i urwało się przed końcem, więc nie zostało zapisane. Dotychczasowa Pamięć Długotrwała pozostała bez zmian. Uruchom narzędzie ponownie albo zwiększ wartość `max_tokens_wyjscia` w pliku YAML narzędzia."
+  punkt_odniesienia_koncowka_tresc: "Do pamięci roboczej AI trafiła dosłownie końcówka narracji ({liczba_znakow} znaków). Wcześniejsze wydarzenia reprezentuje Pamięć Długotrwała (pozostała nietknięta)."
   pamiec_status_offline:      "⚠️ Brak Internetu: dokładny licznik pamięci jest niedostępny, wartości są przybliżone (~{tokeny} / {maks} tokenów). Po odzyskaniu połączenia uruchom aplikację ponownie."
   postprod_info: |-
     Narzędzia AI przetwarzające zapisany plik projektu (per rozdział albo w całości). Zestaw zależy od trybu twórczego.
@@ -787,7 +793,7 @@ rezyser:
     Streszczenie zapisuje przycisk „Zapisz Pamięć Długotrwałą (streszczenie AI)" w sekcji postprodukcji poniżej — nie nadpisuje pliku projektu.
   err_rate_limit:        "Brak kredytów Anthropic! Doładuj konto i spróbuj ponownie."
   err_timeout:           "Czas oczekiwania na odpowiedź modelu został przekroczony. Sprawdź połączenie z Internetem i spróbuj ponownie."
-  err_kontekst:          "Materiał wysłany do modelu nie zmieścił się w jego oknie kontekstowym. Zapisz Pamięć Długotrwałą (streszczenie skraca kontekst kolejnych wywołań), podziel projekt na mniejsze pliki albo wybierz model o większym oknie — modele Claude mają tu największy zapas."
+  err_kontekst:          "Materiał wysłany do modelu nie zmieścił się w jego oknie kontekstowym. Zapisz Pamięć Długotrwałą (streszczenie skraca kontekst kolejnych wywołań), podziel projekt na mniejsze pliki albo wybierz model o większym oknie — modele Claude mają tu największy zapas. Jeśli długa jest Księga Świata, skróć także ją."
   err_odrzucenie: |-
     AI odrzuciło prompt (wykryto tag [ODRZUCENIE_AI]).
     Tekst NIE zostanie zapisany do pliku historii.
@@ -902,7 +908,7 @@ rezyser:
 
     Streszczenie widnieje w polu „Pamięć Długotrwała" — możesz je swobodnie poprawić i zapisać ponownie.
 
-    Sam zapis nie zmniejsza jeszcze zajętości pamięci: wskaźnik opadnie dopiero po przeładowaniu projektu z dysku, bo wtedy aplikacja zastąpi całą historię streszczeniem plus końcówką narracji. Do tego czasu automat już się nie powtórzy — kolejne streszczenie zamówisz przyciskiem w sekcji postprodukcji.
+    Pamięć robocza została od razu zwolniona: dosłownie została w niej końcówka fabuły, a wcześniejsze wydarzenia reprezentuje streszczenie. Plik narracji pozostał nietknięty.
 
 # -----------------------------------------------------------------------------
 # POLIGLOTA – panel modułu Poliglota (gui_poliglota.py)

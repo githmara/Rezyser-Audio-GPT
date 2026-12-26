@@ -687,7 +687,13 @@ rezyser:
   pamiec_status_czysta: 🟢 Minni hreint. Vél tilbúin fyrir nýja sögu.
   pamiec_status_ok: '🟢 Minni notkun: {tokeny} / {maks} tákn. Öruggur biðminni.'
   pamiec_status_ostrzezenie: '⚠️ VIÐVÖRUNARSTAÐA: {tokeny} af {maks} táknum notuð. Minnið er að fyllast – bráðlega verður nauðsynlegt að útbúa samantekt (hnappurinn Langtímaminni í eftirvinnslukaflanum).'
-  pamiec_status_alarm: '🚨 ALVARLEG OFHLEÐSLA: {tokeny} af {maks} táknum notuð. Eftir næstu heppnuðu sendingu vistar forritið sjálfkrafa Langtímaminnið; til að losa vinnsluminnið skaltu síðan endurhlaða verkefninu af diski.'
+  pamiec_status_alarm: "🚨 ALVARLEG OFHLEÐSLA: {tokeny} af {maks} táknum notuð. Eftir næstu heppnuðu sendingu vistar forritið sjálfkrafa Langtímaminnið og losar vinnsluminnið um leið."
+  pamiec_status_bez_streszczenia: "⚠️ {tokeny} af {maks} táknum notuð. Samantekt á söguþræðinum losar ekki pláss hér."
+  pamiec_status_ksiega: "Heimsbókin tekur {procent}% af minni líkansins og er send með hverri umferð. Styttu hana svo að meira pláss verði fyrir söguþráðinn."
+  ksiega_za_dluga_tytul: "Heimsbókin er of löng"
+  ksiega_za_dluga_tresc: "Heimsbókin tekur {procent}% af minni líkansins og er send í heild með hverri umferð. Styttu hana niður fyrir {limit}% og sendu aftur. Fyrirmælin þín eru enn í reitnum."
+  pamiec_ucieta_tresc: "Samantektin rúmaðist ekki innan lengdarmarkanna og slitnaði áður en henni lauk, svo að hún var ekki vistuð. Fyrra Langtímaminni er óbreytt. Keyrðu verkfærið aftur eða hækkaðu gildið `max_tokens_wyjscia` í YAML-skrá verkfærisins."
+  punkt_odniesienia_koncowka_tresc: "Vinnsluminni gervigreindarinnar geymir lok frásagnarinnar orðrétt ({liczba_znakow} stafir). Langtímaminnið stendur fyrir fyrri atburði (óbreytt)."
   tytuly_postep: 'Titill: {naglowek} ({step}/{total})…'
   tytuly_blad_brak_struktury: Engir uppbyggingarmerki fundust (Formáli / Kafli N / Eftirorð) í skránni. Settu inn kaflaskil áður en titlar eru gefnir.
   kod_jezyka_rozjazd_tytul: Tungumálakóði passar ekki við innihald
@@ -714,12 +720,12 @@ rezyser:
   postprod_dlg_lbl: 'Niðurstaða verkfæris — afritaðu (Ctrl+A, Ctrl+C) eða lokaðu:'
   postprod_dlg_zapisano: 'Niðurstaðan var vistuð í skrána {plik} (mappa skrypty). Forskoðun hér að neðan:'
   postprod_dlg_name: Reitur fyrir niðurstöðu eftirvinnslu
-  err_kontekst: Efnið sem sent var til líkansins rúmaðist ekki í samhengisglugga þess. Vistaðu langtímaminni (samantekt styttir samhengi næstu kalla), skiptu verkefninu í minni skrár, eða veldu líkan með stærri samhengisglugga — Claude-líkön hafa mest svigrúm hér.
+  err_kontekst: Efnið sem sent var til líkansins rúmaðist ekki í samhengisglugga þess. Vistaðu langtímaminni (samantekt styttir samhengi næstu kalla), skiptu verkefninu í minni skrár, eða veldu líkan með stærri samhengisglugga — Claude-líkön hafa mest svigrúm hér. Ef Heimsbókin er löng skaltu stytta hana líka.
   postprod_kontekst_tytul: Stórt verkefni — athugaðu samhengisglugga líkansins
   postprod_kontekst_tresc: "Efnið fyrir tólið er um það bil {tokeny} tákneiningar (tokens) og fer yfir {limit} tákneiningar, sem er samhengisglugginn sem forritið notar til að meta minnisnotkun.\n\nClaude-líkön hafa mun stærri samhengisglugga en þessi teljari gefur til kynna, svo kallið mun líklega heppnast. Ef þú notar hins vegar eigin AI-þjónustuaðila með minni glugga mun líkanið hafna beiðninni — og þú greiðir samt fyrir tilraunina.\n\nViltu keyra tólið samt sem áður?"
   pamiec_auto_start: Minni líkansins að fyllast — vista langtímaminni…
   pamiec_auto_zapisana_tytul: Langtímaminni vistað sjálfkrafa
-  pamiec_auto_zapisana_tresc: "Minni líkansins fór yfir viðvörunarmörkin, svo að forritið útbjó sjálfkrafa samantekt á verkefninu {nazwa_projektu} og vistaði hana sem {plik}.\n\nSamantektin er sýnd í reitnum „Langtímaminni\" — þú getur breytt henni frjálslega og vistað aftur.\n\nSjálf vistunin dregur þó ekki strax úr minnisnotkuninni: mælirinn lækkar ekki fyrr en verkefnið er endurhlaðið af diskinum, því þá skiptir forritið út allri sögunni fyrir samantektina ásamt lokahluta frásagnarinnar. Fram að því endurtekur sjálfvirknin sig ekki — næstu samantekt getur þú pantað með hnappinum í eftirvinnslukaflanum."
+  pamiec_auto_zapisana_tresc: "Minni líkansins fór yfir viðvörunarmörkin, svo að forritið útbjó sjálfkrafa samantekt á verkefninu {nazwa_projektu} og vistaði hana sem {plik}.\n\nSamantektin er sýnd í reitnum „Langtímaminni\" — þú getur breytt henni frjálslega og vistað aftur.\n\nVinnsluminnið var losað um leið: þar standa lok söguþráðarins orðrétt og samantektin stendur fyrir fyrri atburði. Frásagnarskráin er óbreytt."
   ostrzezenie_skrypt_domknieto: Svar líkansins náði hámarkslengd og rofnaði í miðri síðustu línu. Allar heilar línur hafa verið vistaðar og rofna línan var sjálfkrafa kláruð með einni setningu. Senan hefur þó mögulega ekki náð markmiði sínu til enda — athugaðu endinn og sendu stutta framhaldsleiðbeiningu ef þörf krefur.
   ostrzezenie_skrypt_wycieto: Svar líkansins náði hámarkslengd og rofnaði í miðri síðustu línu, sem ekki var hægt að bjarga og var því sleppt. Allar heilar línur hafa verið vistaðar. Senan hefur þó mögulega ekki náð markmiði sínu til enda — athugaðu endinn og sendu stutta framhaldsleiðbeiningu ef þörf krefur.
   ostrzezenie_skrypt_limit: Svar líkansins náði hámarkslengd. Allar heilar línur hafa verið vistaðar, en senan hefur þó mögulega ekki náð markmiði sínu til enda — athugaðu endinn og sendu stutta framhaldsleiðbeiningu ef þörf krefur.

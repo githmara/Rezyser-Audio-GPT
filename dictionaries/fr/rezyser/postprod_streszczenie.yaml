@@ -47,7 +47,7 @@ sufiks_pliku_wyniku: "_resume"
 
 # Le résumé grandit avec le projet (il couvre TOUTE l'intrigue jusqu'ici), d'où
 # une limite nettement plus haute que pour un titre de chapitre.
-max_tokens_wyjscia: 2000
+max_tokens_wyjscia: 6000
 
 # --- Paramètres Anthropic ---
 # Température basse — on veut un relevé fidèle des faits, pas de la création.
